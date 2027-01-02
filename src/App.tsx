@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowDown,
   ArrowRight,
@@ -23,6 +24,7 @@ import {
   MessageSquareText,
   Moon,
   Phone,
+  Paperclip,
   Network,
   Search,
   Send,
@@ -54,11 +56,16 @@ import { projectHref, projectTarget, type ProjectTarget } from './projectLinks'
 const Picker = import.meta.env.DEV && window.top === window ? lazy(() => import('./DesignPicker')) : null
 const PdfRagDemo = lazy(() => import('./PdfRagDemo'))
 const conversation = design === 'conversation'
-function readWorkspacePage() {
-  if (projectTarget(location.hash)) return 'case-study'
-  if (location.hash === '#architecture-demo') return 'projects'
-  if (location.hash === '#contact') return 'contact'
-  return data.navigation.find(({ id }) => location.hash === '#' + id)?.id ?? 'home'
+const askPageId = 'ask-pavan-ai'
+const askRoute = '#' + askPageId
+const pdfRoute = askRoute + '/pdf'
+
+function readWorkspacePage(hash: string) {
+  if (projectTarget(hash)) return 'case-study'
+  if (hash === '#architecture-demo') return 'projects'
+  if (hash === '#contact') return 'contact'
+  if (hash === pdfRoute || hash === '#pdf-demo') return askPageId
+  return data.navigation.find(({ id }) => hash === '#' + id)?.id ?? 'home'
 }
 
 const navigationIcons: Record<string, LucideIcon> = {
@@ -67,6 +74,7 @@ const navigationIcons: Record<string, LucideIcon> = {
   about: FileText,
   experience: BriefcaseBusiness,
   skills: BrainCircuit,
+  [askPageId]: MessageSquareText,
   contact: Mail,
   learnings: BookOpen,
 }
@@ -521,7 +529,13 @@ function About() {
   )
 }
 
-function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
+function AskPavan({ open, setOpen, inline, host, pdfMode }: {
+  open: boolean
+  setOpen: (open: boolean) => void
+  inline: boolean
+  host: HTMLDivElement | null
+  pdfMode: boolean
+}) {
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
   const messagesRef = useRef<HTMLDivElement>(null)
@@ -567,10 +581,10 @@ function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) =
   }
   useEffect(() => {
     if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight
-  }, [messages, typing, open])
+  }, [messages, typing, open, inline, host, pdfMode])
   useEffect(() => {
-    if (open) composer.current?.focus({ preventScroll: true })
-  }, [open])
+    if (open && !inline) composer.current?.focus({ preventScroll: true })
+  }, [open, inline])
   function closeChat() {
     setOpen(false)
     launcher.current?.focus({ preventScroll: true })
@@ -578,6 +592,14 @@ function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) =
   const answering = typing && messages.at(-1)?.role === 'user'
   const chat = (
     <>
+      <div className="ask-guide">
+        <strong>Ask about Pavan’s work, skills, or experience.</strong>
+        <div className="chat-prompts" role="group" aria-label="Suggested questions">
+          {data.chatPrompts.map((question) => (
+            <button key={question} disabled={typing} onClick={() => void ask(question)}>{question}</button>
+          ))}
+        </div>
+      </div>
       {messages.length > 0 && (
         <div className="ask-messages" ref={messagesRef} role="region" aria-label="Chat history" tabIndex={0}>
           {messages.map(({ role, text, links }, index) => (
@@ -619,6 +641,27 @@ function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) =
       </form>
     </>
   )
+  if (inline) {
+    return host && createPortal(
+      <div className="ask-inline panel">
+        <div className="ask-modes" role="group" aria-label="Chat mode">
+          <a href={askRoute} aria-current={!pdfMode ? 'true' : undefined}>
+            <MessageSquareText size={17} aria-hidden="true" /> Portfolio chat
+          </a>
+          <a href={pdfRoute} aria-current={pdfMode ? 'true' : undefined}>
+            <Paperclip size={17} aria-hidden="true" /> Upload a PDF
+          </a>
+        </div>
+        <div hidden={pdfMode}>{chat}</div>
+        <div hidden={!pdfMode}>
+          <Suspense fallback={<p role="status" className="ask-loading">Loading PDF tools…</p>}>
+            <PdfRagDemo />
+          </Suspense>
+        </div>
+      </div>,
+      host,
+    )
+  }
   return (
     <>
       <button ref={launcher} className="ask-launcher" aria-label={open ? 'Close Ask Pavan AI' : 'Open Ask Pavan AI'} aria-expanded={open} aria-controls={open ? 'ask-panel' : undefined} onClick={() => setOpen(!open)}>
@@ -629,15 +672,10 @@ function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) =
           if (event.key === 'Escape') closeChat()
         }}>
           <header><strong>Ask Pavan AI</strong><button aria-label="Close chatbot" onClick={closeChat}><X aria-hidden="true" /></button></header>
-          <div className="ask-guide">
-            <strong>Ask about Pavan’s work, skills, or experience.</strong>
-            <div className="chat-prompts" role="group" aria-label="Suggested questions">
-              {data.chatPrompts.map((question) => (
-                <button key={question} disabled={typing} onClick={() => void ask(question)}>{question}</button>
-              ))}
-            </div>
-          </div>
           {chat}
+          <a href={pdfRoute} className="ask-pdf-link" onClick={() => setOpen(false)}>
+            <Paperclip size={15} aria-hidden="true" /> Upload a PDF
+          </a>
         </aside>
       )}
     </>
@@ -658,12 +696,10 @@ function PortfolioHome() {
         <div>
           <p className="availability"><span /> Available for opportunities</p>
           <h1 id="name">Pavan <span>Thorat</span></h1>
-          <p className="hero-role">{data.title}</p>
-          <p className="intro">{data.intro}</p>
           <p className="hero-detail">{data.homeIntroduction}</p>
           <div className="hero-buttons flex flex-wrap">
             <a className="btn primary" href="#projects">Explore projects <ArrowRight /></a>
-            <a className="btn" href="#pdf-demo"><FileText aria-hidden="true" /> Try the PDF demo</a>
+            <a className="btn" href={askRoute}><MessageSquareText aria-hidden="true" /> Ask Pavan AI</a>
           </div>
         </div>
         <div className="hero-system" aria-label="Generative AI capabilities">
@@ -696,11 +732,6 @@ function PortfolioHome() {
           </div>
         </div>
       </section>
-      <div id="pdf-demo">
-        <Suspense fallback={<p role="status">Loading the PDF demo…</p>}>
-          <PdfRagDemo />
-        </Suspense>
-      </div>
     </section>
   )
 }
@@ -794,8 +825,11 @@ function App() {
   const [light, setLight] = useState(document.documentElement.dataset.theme === 'light')
   const [hash, setHash] = useState(() => location.hash)
   const [chatOpen, setChatOpen] = useState(false)
-  const page = readWorkspacePage()
+  const [chatHost, setChatHost] = useState<HTMLDivElement | null>(null)
+  const page = readWorkspacePage(hash)
   const selectedCase = projectTarget(hash)
+  const chatPage = page === askPageId
+  const pdfMode = hash === pdfRoute || hash === '#pdf-demo'
   const main = useRef<HTMLElement>(null)
   const previousHash = useRef(hash)
   useEffect(() => {
@@ -807,19 +841,21 @@ function App() {
     const changed = previousHash.current !== hash
     previousHash.current = hash
     const target = projectTarget(hash)
-    if (!conversation && !target) return
+    if (!conversation && !target && !chatPage) return
     if (target) {
       const canonicalHash = projectHref(target.project, target.workflowIndex)
       if (hash !== canonicalHash) history.replaceState(history.state, '', canonicalHash)
     }
-    const scrollTarget = hash === '#architecture-demo' || hash === '#pdf-demo' ? hash.slice(1) : page === 'contact' ? 'contact' : null
+    if (hash === '#pdf-demo') history.replaceState(history.state, '', pdfRoute)
+    if (chatPage) setChatOpen(false)
+    const scrollTarget = hash === '#architecture-demo' ? 'architecture-demo' : page === 'contact' ? 'contact' : null
     if (scrollTarget) {
       document.getElementById(scrollTarget)?.scrollIntoView({ block: 'start', behavior: 'instant' })
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
     if (changed) main.current?.focus({ preventScroll: true })
-  }, [hash, page])
+  }, [hash, page, chatPage])
 
   useEffect(() => {
     const theme = light ? 'light' : 'dark'
@@ -845,10 +881,17 @@ function App() {
       }}>
         Skip to content
       </a>
-      <Header light={light} toggle={() => setLight(!light)} page={conversation ? (selectedCase ? 'projects' : page === 'contact' ? 'about' : page) : undefined} />
+      <Header light={light} toggle={() => setLight(!light)} page={conversation || chatPage ? (selectedCase ? 'projects' : page === 'contact' ? 'about' : page) : undefined} />
       <div className="portfolio-content">
         <main id="main" ref={main} tabIndex={-1} className={conversation ? 'workspace-main' : undefined}>
-          {selectedCase ? <CaseStudy key={projectHref(selectedCase.project, selectedCase.workflowIndex)} {...selectedCase} /> : conversation ? (
+          {selectedCase ? <CaseStudy key={projectHref(selectedCase.project, selectedCase.workflowIndex)} {...selectedCase} /> : chatPage ? (
+            <div className="workspace-view">
+              <section id={askPageId} className="shell band ask-workspace" aria-labelledby="ask-title">
+                <h1 id="ask-title">Ask Pavan AI</h1>
+                <div ref={setChatHost} />
+              </section>
+            </div>
+          ) : conversation ? (
             <>
               <div className="workspace-view" hidden={page !== 'home'}><PortfolioHome /></div>
               <div className="workspace-view" hidden={page !== 'projects'}><Projects /></div>
@@ -875,7 +918,7 @@ function App() {
           </a>
         </footer>
       </div>
-      <AskPavan open={chatOpen} setOpen={setChatOpen} />
+      <AskPavan open={chatOpen} setOpen={setChatOpen} inline={chatPage} host={chatHost} pdfMode={pdfMode} />
       {Picker && (
         <Suspense fallback={null}>
           <Picker />

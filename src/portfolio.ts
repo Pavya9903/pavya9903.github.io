@@ -262,6 +262,7 @@ export const portfolio = {
     { id: 'experience', label: 'Experience' },
     { id: 'projects', label: 'Projects' },
     { id: 'skills', label: 'Skills' },
+    { id: 'ask-pavan-ai', label: 'Ask Pavan AI' },
     { id: 'learnings', label: 'Learnings' },
   ],
   stack: ['Python', 'OpenAI', 'LangChain', 'Hugging Face', 'TensorFlow', 'Google Cloud'],

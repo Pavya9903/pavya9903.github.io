@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, Database, FileText, Layers, ListOrdered, Search, Send, Sparkles, Upload } from 'lucide-react'
 import { chunkPages, createSamplePdf, indexChunks, readPdf, rerank, retrieve, type Evidence, type PdfIndex } from './ragLab'
 import './rag-demo.css'
@@ -29,11 +29,6 @@ export default function PdfRagDemo() {
   const busy = useRef(false)
 
   useEffect(() => () => { worker.current?.terminate() }, [])
-  useLayoutEffect(() => {
-    if (location.hash === '#pdf-demo') {
-      window.document.getElementById('pdf-demo')?.scrollIntoView({ behavior: 'instant', block: 'start' })
-    }
-  }, [])
   useEffect(() => {
     if (history.current) history.current.scrollTop = history.current.scrollHeight
   }, [turns])
