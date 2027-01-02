@@ -32,7 +32,7 @@ Update [src/portfolio.ts](src/portfolio.ts) to change the public profile, links,
 
 ## RAG animation
 
-The Projects page and each case study provide a scripted architecture demo with fictional data. Visitors can run the demo or select its steps individually. The Orbit preview has a separate five-stage RAG animation. Edit the examples in [src/portfolio.ts](src/portfolio.ts). All examples run locally in the browser without model requests.
+The Projects page shows FinAssist and its DocSearch, Text-to-SQL and LangGraph workflows. The FinAssist overview and the three main workflow tabs provide scripted architecture demos with fictional data. Visitors can run a demo or select its steps individually. The Orbit preview has a separate five-stage RAG animation. Edit the examples in [src/portfolio.ts](src/portfolio.ts). All examples run locally in the browser without model requests.
 
 ## Test and preview
 

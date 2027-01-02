@@ -386,13 +386,6 @@
   .experience { display: block; }
   .career-summary { margin-bottom: 30px; max-width: 700px; }
   .career-summary > p { color: var(--text); }
-  .timeline article {
-    display: grid;
-    grid-template-columns: minmax(135px, .33fr) 1fr;
-    gap: 18px;
-    padding: 0 0 30px 23px;
-  }
-  .timeline article:before { top: 5px; box-shadow: 0 0 0 5px var(--bg); }
   .timeline .period { color: var(--accent); }
   .timeline h3 { margin: 0 0 7px; }
   .timeline .tags { margin-top: 12px; }
@@ -456,7 +449,6 @@
     .about-photo { width: min(75%, 250px); }
     .profile-facts { grid-template-columns: 1fr; }
     .demo-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .timeline article { grid-template-columns: 1fr; gap: 6px; }
     .skill-list .skill { grid-template-columns: 28px minmax(0, 1fr); }
     .skill-list .skill .tags { grid-column: 2; }
     .chat-home { padding-top: 30px; }

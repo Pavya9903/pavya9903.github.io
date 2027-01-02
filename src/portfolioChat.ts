@@ -16,7 +16,8 @@ const mentions = (question: string, terms: string[]) =>
   terms.some((term) => ` ${question} `.includes(` ${normalize(term)} `))
 
 const enterprise = data.projects.find(({ id }) => id === 'finassist')!
-const docSearch = data.projects.find(({ id }) => id === 'enterprise-docsearch')!
+const docSearch = enterprise.workflows!.find(({ id }) => id === 'document-search')!
+const docSearchIndex = enterprise.workflows!.indexOf(docSearch) + 1
 const workflowFor = (project: ProjectTarget['project'], question: string) =>
   (project.workflows?.findIndex(({ label, chatAliases }) => mentions(question, [label, ...chatAliases])) ?? -1) + 1
 
@@ -38,7 +39,7 @@ const detailOnly = /^(?:please )?(?:tell me more|more detail\w*|give me (?:more|
 
 function generalConcept(question: string) {
   const asksForDefinition = /^(?:(?:can|could|would) you )?(?:what (?:is|are|does)|define|explain|describe|tell me about)\b/.test(question)
-  const refersToPortfolio = /\b(pavan|he|his|your|project\w*|case stud\w*|dtc|enterprise ai search)\b/.test(question)
+  const refersToPortfolio = /\b(pavan|he|his|your|project\w*|case stud\w*|finassist|docsearch|enterprise)\b/.test(question)
   if (!refersToPortfolio && asksForDefinition) {
     const matches = data.aiConcepts
       .flatMap((concept) => concept.terms.map((term) => ({ concept, term })))
@@ -64,14 +65,12 @@ function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefine
 
   const job = data.experience.find(({ company }) => mentions(question, [company]))
   if (job) return { kind: 'experience', company: job.company }
-  if (/\b(projects?|case studies)\b/.test(question) && !/\b(rag|sql|langgraph|it|that|this)\b/.test(question)) return { kind: 'projects' }
   if (previous?.kind === 'project' && /^(show|send|share|open|give).{0,35}\blink\b|^link please$/.test(question)) {
     return previous
   }
 
-  const matched = data.projects.find(({ chatAliases }) => mentions(question, chatAliases))
-  if (matched) return { kind: 'project', project: matched, workflowIndex: 0 }
   if (workflowIndex) return { kind: 'project', project: enterprise, workflowIndex }
+  if (/\b(projects?|case studies)\b/.test(question) && !/\b(rag|it|that|this)\b/.test(question)) return { kind: 'projects' }
   if (previous?.kind === 'project' && followUp.test(question)
     && (validation.test(question) || /\b(measure\w*|tools?|technolog\w*|stack|architect\w*|step\w*|retriev\w*|work\w*|build|built|result\w*|impact|challenges?|duration|long|role|more|there|it|explain|problem)\b/.test(question))) return previous
 
@@ -128,8 +127,7 @@ function answerProject(question: string, target: ProjectTarget, detailed: boolea
     return { text: project.duration ? `The portfolio lists ${project.title} as a ${project.duration} project.` : 'A separate duration is unavailable for this workstream.', links }
   }
   if (/\b(role|responsib\w*|personally|contribut\w*|what did .*build)\b/.test(question)) {
-    const work = workflow ? workflow.steps.map(({ detail }) => detail).join(' ') : project.contribution
-    return { text: excerpt(work), links }
+    return { text: excerpt(view.contribution), links }
   }
   if (/\b(challenges?|problem|why was|what needed)\b/.test(question)) return { text: excerpt(view.challenge), links }
   if (/\b(impact|outcome|result\w*|what changed)\b/.test(question)) return { text: excerpt(workflow ? workflow.evaluation : project.impact ?? view.evaluation), links }
@@ -139,18 +137,18 @@ function answerProject(question: string, target: ProjectTarget, detailed: boolea
       text: [
         subject,
         `Challenge: ${view.challenge}`,
-        workflow ? steps : `Pavan’s contribution: ${project.contribution}\n\n${steps}`,
+        `Pavan’s contribution: ${view.contribution}\n\n${steps}`,
         `How it was validated: ${view.evaluation}`,
       ].join('\n\n'),
       links,
     }
   }
-  if (workflow || /\b(architect\w*|steps?|pipeline|how does .*work|how did it work|tool routing)\b/.test(question)) {
+  if (/\b(architect\w*|steps?|pipeline|how does .*work|how did it work|tool routing)\b/.test(question)) {
     const steps = view.steps.map(({ title, detail }) => `${title}: ${detail}`).join('\n')
     return { text: `${subject}\n\n${steps}`, links }
   }
-  const flow = project.steps.map(({ title }) => title).join(' → ')
-  return { text: `${project.summary}\n\nArchitecture: ${flow}.`, links }
+  const flow = view.steps.map(({ title }) => title).join(' → ')
+  return { text: `${workflow ? subject + '\n\n' : ''}${view.summary}\n\nArchitecture: ${flow}.`, links }
 }
 
 export function answerPortfolio(message: string, previous?: ChatTopic): PortfolioReply {
@@ -185,17 +183,17 @@ export function answerPortfolio(message: string, previous?: ChatTopic): Portfoli
       }
     case 'projects':
       return {
-        text: data.projects.map(({ title, summary }) => `${title} — ${summary}`).join('\n\n'),
-        links: data.projects.map((project) => caseLink(project)),
+        text: `${enterprise.title}. ${enterprise.summary} Its core workflows are DocSearch, Text-to-SQL, and Agentic AI with LangGraph.`,
+        links: [caseLink(enterprise), ...enterprise.workflows!.slice(0, 3).map((_, index) => caseLink(enterprise, index + 1))],
         topic,
       }
     case 'rag': {
       const text = validation.test(question)
         ? docSearch.evaluation
-        : `${docSearch.summary} FinAssist uses document retrieval alongside SQL and web search.`
+        : `FinAssist uses RAG in its DocSearch workflow. ${docSearch.summary}`
       return {
         text,
-        links: [caseLink(docSearch), caseLink(enterprise)],
+        links: [caseLink(enterprise, docSearchIndex), caseLink(enterprise)],
         topic,
       }
     }

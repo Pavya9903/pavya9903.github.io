@@ -10,10 +10,19 @@ export function projectHref(project: Project, workflowIndex = 0) {
 export function projectTarget(hash: string): ProjectTarget | null {
   const [prefix, projectId, workflowId, ...extra] = hash.split('/')
   if (prefix !== '#project' || extra.length) return null
-  const project = data.projects.find(({ id }) => id === (projectId === 'enterprise-ai-search' ? 'finassist' : projectId))
+  const formerWorkflows: Record<string, string> = {
+    'enterprise-docsearch': 'document-search',
+    'enterprise-text-to-sql': 'text-to-sql',
+    'agentic-ai-langgraph': 'agentic-ai',
+  }
+  const formerWorkflow = Object.hasOwn(formerWorkflows, projectId) ? formerWorkflows[projectId] : undefined
+  const path = workflowId ?? formerWorkflow
+  const project = data.projects.find(({ id }) =>
+    id === (formerWorkflow || projectId === 'enterprise-ai-search' ? 'finassist' : projectId),
+  )
   if (!project) return null
-  const workflowIndex = workflowId === undefined
+  const workflowIndex = path === undefined
     ? 0
-    : (project.workflows?.findIndex(({ id }) => id === workflowId) ?? -1) + 1
-  return workflowId !== undefined && workflowIndex === 0 ? null : { project, workflowIndex }
+    : (project.workflows?.findIndex(({ id }) => id === path) ?? -1) + 1
+  return path !== undefined && workflowIndex === 0 ? null : { project, workflowIndex }
 }

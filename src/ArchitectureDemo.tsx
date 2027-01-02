@@ -1,16 +1,18 @@
 import { useEffect, useId, useState } from 'react'
 import { BrainCircuit, Database, MessageSquareText, Network, Pause, Play } from 'lucide-react'
-import { portfolio as data, type Project } from './portfolio'
+import { portfolio as data } from './portfolio'
 
 const icons = [BrainCircuit, Network, Database, MessageSquareText]
 
-export function ArchitectureDemo({ project }: { project?: Project }) {
+const examples: Record<string, typeof data.architectureDemo> = {
+  'document-search': data.architectureDemo,
+  'text-to-sql': data.sqlDemo,
+  'agentic-ai': data.agentDemo,
+}
+
+export function ArchitectureDemo({ workflowId, anchored = false }: { workflowId?: string; anchored?: boolean }) {
   const titleId = useId()
-  const [selectedProject, setSelectedProject] = useState(data.projects[0].id)
-  const projectId = project?.id ?? selectedProject
-  const { question, steps } = projectId === 'enterprise-text-to-sql' ? data.sqlDemo
-    : projectId === 'agentic-ai-langgraph' ? data.agentDemo
-    : projectId === 'finassist' ? data.finAssistDemo : data.architectureDemo
+  const { question, steps } = (workflowId && examples[workflowId]) || data.finAssistDemo
   const [step, setStep] = useState(0)
   const [playing, setPlaying] = useState(false)
   const lastStep = steps.length - 1
@@ -25,7 +27,7 @@ export function ArchitectureDemo({ project }: { project?: Project }) {
   }, [lastStep, playing, step])
 
   return (
-    <section className="architecture-demo" id={project ? undefined : 'architecture-demo'} aria-labelledby={titleId}>
+    <section className="architecture-demo" id={anchored ? 'architecture-demo' : undefined} aria-labelledby={titleId}>
       <div className="demo-heading">
         <div>
           <h3 id={titleId}>Run the architecture</h3>
@@ -39,18 +41,6 @@ export function ArchitectureDemo({ project }: { project?: Project }) {
           {playing ? 'Pause demo' : step === lastStep ? 'Replay demo' : step === 0 ? 'Run demo' : 'Resume demo'}
         </button>
       </div>
-      {!project && (
-        <div className="demo-switch" role="group" aria-label="Select a project demo">
-          {data.projects.map(({ id, title }) => (
-            <button key={id} aria-pressed={selectedProject === id} onClick={() => {
-              if (selectedProject === id) return
-              setPlaying(false)
-              setStep(0)
-              setSelectedProject(id)
-            }}>{title}</button>
-          ))}
-        </div>
-      )}
       <p className="demo-question"><MessageSquareText size={18} aria-hidden="true" /> {question}</p>
       <ol className="demo-steps" aria-label="Architecture steps">
         {steps.map(({ label }, index) => {

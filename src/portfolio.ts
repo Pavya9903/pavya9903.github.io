@@ -5,6 +5,8 @@ type Workflow = {
   id: string
   label: string
   chatAliases: string[]
+  summary: string
+  contribution: string
   challenge: string
   steps: { icon: string; title: string; detail: string }[]
   evaluation: string
@@ -17,8 +19,6 @@ export type Project = Omit<Workflow, 'label'> & {
   field: string
   role?: string
   duration?: string
-  summary: string
-  contribution: string
   resumeDetail: string
   impact?: string
   technologies?: string[]
@@ -89,10 +89,12 @@ const finAssist = {
   workflows: [
     {
       id: 'document-search',
-      chatAliases: ['document retrieval', 'doc search', 'hybrid search', 'hybrid retrieval', 'citations', 'reranking'],
-      label: 'Document search',
+      chatAliases: ['docsearch', 'enterprise docsearch rag system', 'enterprise document search', 'document search', 'document retrieval', 'doc search', 'rag system', 'hybrid search', 'hybrid retrieval', 'citations', 'reranking'],
+      label: 'DocSearch (RAG)',
+      summary: 'Finds relevant passages in enterprise documents using hybrid retrieval, reranking, and answers grounded in citations.',
+      contribution: 'I prepared searchable chunks, preserved source metadata, tuned retrieval and reranking, and checked whether citations supported the answer.',
       challenge:
-        'I built a document-search flow that retrieves relevant passages and keeps citations tied to the source context.',
+        'Relevant passages could be spread across prose and tables. Finance teams needed to find those passages and verify answers against the original documents.',
       steps: [
         {
           icon: 'file',
@@ -123,8 +125,10 @@ const finAssist = {
     },
     {
       id: 'text-to-sql',
-      chatAliases: ['sql', 'oracle', 'database queries', 'schema metadata', 'joins'],
+      chatAliases: ['enterprise text to sql system', 'sql', 'oracle', 'database queries', 'schema metadata', 'joins'],
       label: 'Text-to-SQL',
+      summary: 'Turns business questions into SQL using schema context, join rules, filters, and representative queries.',
+      contribution: 'I extracted Oracle schema metadata, explored descriptions in business terms, analyzed join and filter patterns, and compared generated SQL with reference queries.',
       challenge:
         'Finance teams used business terms that differed from Oracle table and column names. Even a valid SQL query could select the wrong tables, joins or filters.',
       steps: [
@@ -158,9 +162,27 @@ const finAssist = {
       tags: ['Oracle', 'SQL', 'Schema metadata', 'Few-shot prompting'],
     },
     {
+      id: 'agentic-ai',
+      label: 'Agentic AI (LangGraph)',
+      chatAliases: ['agentic ai', 'langgraph workflows', 'langgraph', 'agent workflow', 'tool routing'],
+      summary: 'Routes questions to document search, Text-to-SQL, or web search and carries relevant context into follow-ups.',
+      contribution: 'I refined intent prompts and routing rules, used LangGraph to track conversation state, and integrated the retrieval and query tools.',
+      challenge: 'A single conversation can switch between document evidence, database questions, web search, and follow-ups. Each turn needs the right tool and context.',
+      steps: [
+        { icon: 'brain', title: 'Classify', detail: 'Classify the question and decide whether it needs a tool.' },
+        { icon: 'layers', title: 'State', detail: 'Keep relevant conversation context available to later steps.' },
+        { icon: 'route', title: 'Route', detail: 'Send the request to document search, Text-to-SQL, or web search.' },
+        { icon: 'message', title: 'Respond', detail: 'Use the tool result to draft an answer and preserve context for follow-ups.' },
+      ],
+      evaluation: 'I compared generated answers with expected results during integration testing and inspected application logs to trace incorrect routes or inconsistent answers.',
+      tags: ['Python', 'LangGraph', 'Tool routing', 'LLMs'],
+    },
+    {
       id: 'web-search',
       chatAliases: ['web lookup', 'url checks', 'search latency', 'web sources'],
       label: 'Web search',
+      summary: 'Looks up external information as one of the tools available to FinAssist.',
+      contribution: 'I profiled the search workflow, removed duplicate URL checks, tuned timeouts and moved blocking requests to worker threads.',
       challenge:
         'External web sources could slow down answers. I investigated the search workflow and improved its handling of network requests.',
       steps: [
@@ -195,53 +217,12 @@ const finAssist = {
   ],
 } satisfies Project
 
-const projects: Project[] = [
-  {
-    ...finAssist.workflows[0],
-    id: 'enterprise-docsearch',
-    title: 'Enterprise DocSearch – RAG System',
-    field: 'Document retrieval',
-    chatAliases: ['docsearch', 'enterprise document search', 'document search', 'rag system', ...finAssist.workflows[0].chatAliases],
-    summary: 'Finds relevant passages in enterprise documents using hybrid retrieval, reranking, and answers grounded in citations.',
-    contribution: 'I prepared searchable chunks, preserved source metadata, tuned retrieval and reranking, and checked whether citations supported the answer.',
-    resumeDetail: 'Tuned hybrid retrieval and reranking and checked ranking quality and citation support.',
-  },
-  {
-    ...finAssist.workflows[1],
-    id: 'enterprise-text-to-sql',
-    title: 'Enterprise Text-to-SQL System',
-    field: 'Structured data',
-    chatAliases: ['text to sql', ...finAssist.workflows[1].chatAliases],
-    summary: 'Turns business questions into SQL using schema context, join rules, filters, and representative queries.',
-    contribution: 'I extracted Oracle schema metadata, explored descriptions in business terms, analyzed join and filter patterns, and compared generated SQL with reference queries.',
-    resumeDetail: 'Built schema context and examples for SQL generation and compared results with reference queries.',
-  },
-  {
-    id: 'agentic-ai-langgraph',
-    title: 'Agentic AI – LangGraph Workflows',
-    field: 'Agent orchestration',
-    chatAliases: ['agentic ai', 'langgraph workflows', 'langgraph', 'agent workflow', 'tool routing'],
-    summary: 'Routes questions to document search, Text-to-SQL, or web search and carries relevant context into follow-ups.',
-    contribution: 'I refined intent prompts and routing rules, used LangGraph to track conversation state, and integrated the retrieval and query tools.',
-    challenge: 'A single conversation can switch between document evidence, database questions, web search, and follow-ups. Each turn needs the right tool and context.',
-    steps: [
-      { icon: 'brain', title: 'Classify', detail: 'Classify the question and decide whether it needs a tool.' },
-      { icon: 'layers', title: 'State', detail: 'Keep relevant conversation context available to later steps.' },
-      { icon: 'route', title: 'Route', detail: 'Send the request to document search, Text-to-SQL, or web search.' },
-      { icon: 'message', title: 'Respond', detail: 'Use the tool result to draft an answer and preserve context for follow-ups.' },
-    ],
-    evaluation: 'I compared generated answers with expected results during integration testing and inspected application logs to trace incorrect routes or inconsistent answers.',
-    tags: ['Python', 'LangGraph', 'Tool routing', 'LLMs'],
-    resumeDetail: 'Designed intent routing and conversation state for document, SQL, and web tools.',
-  },
-  { ...finAssist, resumeDetail: 'Integrated document, SQL, and web search workflows and validated answers against expected results.' },
-]
-
 export const portfolio = {
   design: 'conversation' as Design,
   name: 'Pavan Thorat',
   title: 'Generative AI Engineer',
   engineeringExperience: 'Five years of software engineering experience',
+  experienceYears: '5 years',
   focus: 'Generative AI, enterprise RAG, Agentic AI and Text-to-SQL',
   intro:
     'I build enterprise Generative AI systems with large language models (LLMs), retrieval-augmented generation (RAG), Agentic AI and Text-to-SQL.',
@@ -283,9 +264,9 @@ export const portfolio = {
   stack: ['Python', 'OpenAI', 'LangChain', 'Hugging Face', 'TensorFlow', 'Google Cloud'],
   chatPrompts: ['How does FinAssist work?', 'Where has Pavan used RAG?', 'How can I contact Pavan?'],
   learnings: [
-    { title: 'How to evaluate RAG retrieval', projectId: 'enterprise-docsearch', summary: 'Measure whether relevant passages appear in the top results, then check that citations support the answer.', takeaway: 'Start with questions linked to known passages. Use Precision@K and mean reciprocal rank to check retrieval, then verify answer faithfulness separately.' },
-    { title: 'Routing tools with LangGraph', projectId: 'agentic-ai-langgraph', summary: 'Use intent and conversation state to choose the right tool for each turn.', takeaway: 'Test one example per route and a follow-up that depends on prior state. Inspect logs to separate routing failures from downstream tool errors.' },
-    { title: 'Validating Text-to-SQL outputs', projectId: 'enterprise-text-to-sql', summary: 'Work from reference queries to check tables, relationships, joins, and filters.', takeaway: 'Use representative business questions and compare generated SQL with reference queries. Review any difference in selected tables, joins, or filters before interpreting the result.' },
+    { title: 'How to evaluate RAG retrieval', href: '#project/finassist/document-search', summary: 'Measure whether relevant passages appear in the top results, then check that citations support the answer.', takeaway: 'Start with questions linked to known passages. Use Precision@K and mean reciprocal rank to check retrieval, then verify answer faithfulness separately.' },
+    { title: 'Routing tools with LangGraph', href: '#project/finassist/agentic-ai', summary: 'Use intent and conversation state to choose the right tool for each turn.', takeaway: 'Test one example per route and a follow-up that depends on prior state. Inspect logs to separate routing failures from downstream tool errors.' },
+    { title: 'Validating Text-to-SQL outputs', href: '#project/finassist/text-to-sql', summary: 'Work from reference queries to check tables, relationships, joins, and filters.', takeaway: 'Use representative business questions and compare generated SQL with reference queries. Review any difference in selected tables, joins, or filters before interpreting the result.' },
   ],
   architectureDemo: {
     question: 'Can I expense a home office monitor?',
@@ -328,25 +309,25 @@ export const portfolio = {
       terms: ['RAG', 'retrieval augmented generation'],
       brief: 'RAG stands for retrieval-augmented generation. It retrieves relevant information before a language model writes an answer.',
       detail: 'A typical pipeline splits documents into chunks, embeds them, and indexes the vectors for search. It retrieves and ranks passages for each question, then passes the best evidence to the model. You can measure retrieval quality and check whether each claim is supported by the returned passages.',
-      project: '#project/enterprise-docsearch',
+      project: '#project/finassist/document-search',
     },
     {
       terms: ['embeddings', 'embedding', 'vector search', 'vector database', 'FAISS'],
       brief: 'An embedding is a vector that represents the meaning of a piece of text. A vector database indexes those vectors so you can search for similar entries.',
       detail: 'A system embeds records and queries with a compatible model. It then ranks nearby vectors using a similarity measure such as cosine similarity. FAISS is a library for efficient vector indexing and similarity search.',
-      project: '#project/enterprise-docsearch',
+      project: '#project/finassist/document-search',
     },
     {
       terms: ['text to sql', 'natural language to sql'],
       brief: 'Text-to-SQL translates a natural-language question into a database query.',
       detail: 'Schema descriptions, join rules, filters and example queries help map business terms to tables and columns. Validation compares the generated query with known correct results, including whether it chose the right joins and filters.',
-      project: '#project/enterprise-text-to-sql',
+      project: '#project/finassist/text-to-sql',
     },
     {
       terms: ['agentic ai', 'ai agents', 'ai agent', 'langgraph'],
       brief: 'An AI agent can choose a tool, use its result, and decide what step to take next. LangGraph represents that workflow with connected steps and shared state.',
       detail: 'For an enterprise assistant, the first step can classify a question. One branch retrieves document evidence, another generates a database query, and another asks for clarification. The workflow passes the relevant state between steps.',
-      project: '#project/agentic-ai-langgraph',
+      project: '#project/finassist/agentic-ai',
     },
     {
       terms: ['large language model', 'large language models', 'llm', 'llms', 'generative ai', 'gen ai'],
@@ -358,7 +339,7 @@ export const portfolio = {
       terms: ['grounding', 'hallucinations', 'hallucination', 'llm evaluation'],
       brief: 'Grounding means tying an answer’s claims to supporting evidence. Evaluation checks whether the system returns relevant evidence and uses it correctly.',
       detail: 'Measure retrieval and answer quality separately. Retrieval checks whether a relevant passage appears among the top results. Answer checks examine factual support, citation coverage and consistency with the expected response.',
-      project: '#project/enterprise-docsearch',
+      project: '#project/finassist/document-search',
     },
   ],
   ragDemo: {
@@ -374,7 +355,7 @@ export const portfolio = {
       },
     ],
   },
-  projects,
+  projects: [finAssist] as Project[],
   background:
     'I have five years of software engineering experience. My current focus is building enterprise applications with large language models, RAG, Agentic AI and Text-to-SQL. I use Python, LangChain, LangGraph and cloud AI services to connect language models to trusted information and tools.',
   experience: [

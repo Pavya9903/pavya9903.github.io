@@ -42,7 +42,7 @@
     grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
     gap: clamp(24px, 6vw, 80px);
     align-items: center;
-    padding-block: clamp(48px, 9vw, 128px);
+    padding-block: clamp(52px, 7vw, 102px);
   }
   .portfolio-hero .availability { margin-top: 0; }
   .portfolio-hero h1 { font-size: clamp(2.4rem, 6vw, 5.8rem); line-height: 1.08; margin: 12px 0; }
@@ -54,11 +54,19 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-items: center;
-    gap: 20px;
-    padding: clamp(14px, 3vw, 40px);
+    gap: 18px;
+    padding: clamp(18px, 3vw, 34px);
     border: 1px solid var(--line);
     border-radius: 22px;
-    background: radial-gradient(ellipse at center, var(--active), transparent 75%), radial-gradient(var(--line) 1px, transparent 1px) center / 18px 18px;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 21%, transparent), transparent 72%), radial-gradient(var(--border) 1px, transparent 1px) center / 21px 21px;
+  }
+  .hero-system::before {
+    position: absolute;
+    inset: 15% 10%;
+    border: 1px dashed var(--border);
+    border-radius: 50%;
+    z-index: -1;
+    content: '';
   }
   .hero-system > span, .hero-chip {
     display: flex;
@@ -75,41 +83,67 @@
   }
   .hero-system > span svg { width: 19px; flex: none; }
   .hero-chip {
+    position: relative;
     grid-column: 1 / -1;
     flex-direction: column;
     justify-self: center;
-    width: min(58%, 200px);
-    aspect-ratio: 1.44;
-    border-radius: 18px;
+    width: min(54%, 156px);
+    min-height: 92px;
+    margin-block: 16px 27px;
+    border-radius: 20px;
     font-size: 21px;
-    box-shadow: 0 8px 0 var(--active), 0 16px 0 var(--line);
+    background: var(--active);
+    border-color: var(--accent);
+    box-shadow: 0 7px 0 var(--diagram), 0 11px 0 -1px var(--border), 0 17px 0 -1px var(--diagram), 0 21px 0 -2px var(--border), 0 0 38px color-mix(in srgb, var(--accent) 29%, transparent);
     animation: portfolio-chip 5s ease-in-out infinite;
   }
   .hero-chip svg { width: 38px; height: 38px; }
   .home-credentials {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 18px;
-    padding: 15px 20px;
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0, 1fr));
+    margin: 0;
+    padding: 8px;
     border: 1px solid var(--line);
     border-radius: 14px;
     background: var(--panel);
+    list-style: none;
   }
-  .home-tenure, .home-companies, .case-back { display: inline-flex; align-items: center; gap: 10px; }
-  .home-tenure svg, .case-back { color: var(--accent); }
-  .home-tenure strong { font-size: 14px; }
-  .home-companies img { width: 74px; height: 46px; padding: 3px; object-fit: contain; background: white; border-radius: 5px; }
-  .project-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .project-list .project { display: flex; flex-direction: column; transition: transform .25s, border-color .25s; }
-  .project-list .project:hover { transform: translateY(-4px); border-color: var(--accent); }
-  .project-list .project-copy { padding: 22px; }
-  .project-list .diagram { border: 0; border-top: 1px solid var(--line); padding-block: 24px; }
-  .project-details { margin-top: 18px; min-height: 40px; padding-inline: 12px; color: var(--accent); }
+  .home-credentials li + li { border-inline-start: 1px solid var(--line); }
+  .home-credentials a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    height: 100%;
+    padding: 11px 13px;
+    border-radius: 8px;
+  }
+  .home-credentials a:hover { background: var(--active); }
+  .home-credentials svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
+  .home-credentials strong, .home-credentials small { display: block; }
+  .home-credentials strong { color: var(--ink); font-size: 14px; }
+  .home-credentials small { color: var(--text); font-size: 12px; }
+  .case-back { display: inline-flex; align-items: center; gap: 10px; color: var(--accent); }
+  .workspace-main .section-title h2::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 2px;
+    margin-top: 11px;
+    background: var(--accent);
+  }
+  .workspace-main .skill-list { grid-template-columns: repeat(3,minmax(0, 1fr)); gap: 14px; }
+  .workspace-main .skill-list .skill { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 17px; }
   .case-page .study { margin-top: 18px; padding: clamp(16px, 4vw, 42px); border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
   .case-page h1 { font-size: clamp(2rem, 4.6vw, 4.2rem); margin-block: 11px; line-height: 1.08; }
   .case-summary { max-width: 68ch; }
+  .case-page .study-tabs { grid-template-columns: repeat(5,minmax(0, 1fr)); }
+  .case-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+  .case-architecture { min-width: 0; }
   .learnings-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
   .learning-card { display: grid; gap: 11px; padding: 18px; align-content: start; }
   .learning-visual { display: grid; place-items: center; min-height: 110px; border-radius: 10px; background: var(--diagram); color: var(--accent); }
@@ -158,9 +192,68 @@
 @media (max-width: 680px) {
   :root[data-design='conversation'] {
     .workspace-main .shell, footer.shell { width: calc(100% - 36px); }
-    .portfolio-hero, .project-list, .learnings-grid { grid-template-columns: 1fr; }
+    .portfolio-hero, .learnings-grid, .case-overview, .workspace-main .skill-list { grid-template-columns: 1fr; }
+    .case-page .study-tabs { grid-template-columns: repeat(2,minmax(0, 1fr)); }
     .hero-system { gap: 14px; }
-    .home-credentials { margin-bottom: 16px; }
+    .home-credentials { grid-template-columns: repeat(2,minmax(0, 1fr)); margin-bottom: 16px; }
+    .home-credentials li:nth-child(3) { border-inline-start: 0; }
+    .home-credentials li:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .home-credentials a { padding-inline: 8px; gap: 7px; }
     footer.shell { padding-bottom: 23px; }
   }
+}
+
+.featured-case {
+  display: block;
+  padding: clamp(16px, 3vw, 30px);
+}
+.featured-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .86fr);
+  align-items: center;
+  gap: clamp(16px, 4vw, 46px);
+}
+.featured-case .project-copy { padding: 0; }
+.featured-case .project-copy h3 { margin-block: 8px; font-size: clamp(1.7rem, 4vw, 2.9rem); }
+.featured-case .project-copy .tags { margin: 16px 0; }
+.featured-case .diagram { border: 1px solid var(--line); border-radius: 12px; }
+.featured-workflows { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.featured-workflows h4 { margin-bottom: 12px; font-size: 1rem; color: var(--ink); }
+.workflow-list { display: grid; grid-template-columns: repeat(3,minmax(0, 1fr)); gap: 12px; }
+.workflow-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+  transition: border-color .2s, background .2s;
+}
+.workflow-card:hover { border-color: var(--accent); background: var(--active); }
+.workflow-card p { font-size: 14px; color: var(--text); }
+.workflow-card > span { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 13px; }
+.workflow-card > svg { color: var(--accent); }
+.experience .timeline .timeline-entry { display: block; padding: 0 0 14px 22px; }
+.experience .timeline .timeline-entry:last-child { padding-bottom: 0; }
+.experience .timeline .timeline-entry::before { top: 28px; box-shadow: 0 0 0 5px var(--bg); }
+.timeline-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0,1fr);
+  align-items: start;
+  gap: 20px;
+  padding: 18px;
+}
+.company-logo, .timeline-education { width: 96px; height: 72px; border-radius: 8px; }
+.company-logo { object-fit: contain; padding: 5px; background: white; }
+.timeline-education { display: grid; place-items: center; color: var(--accent); background: var(--diagram); }
+.timeline-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.timeline-heading .period { border-radius: 6px; padding: 3px 7px; background: var(--active); }
+@media (max-width: 800px) {
+  .featured-overview { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .workflow-list { grid-template-columns: 1fr; }
+  .timeline-card { grid-template-columns: 1fr; gap: 10px; }
+  .company-logo, .timeline-education { width: 78px; height: 54px; }
 }

@@ -16,6 +16,7 @@ import {
   Globe,
   GraduationCap,
   Layers,
+  Landmark,
   Mail,
   MessageCircle,
   Menu,
@@ -413,16 +414,19 @@ function CaseStudy({ project, workflowIndex }: ProjectTarget) {
           aria-labelledby={project.workflows ? 'workflow-' + selected : undefined}
           tabIndex={project.workflows ? 0 : undefined}
         >
-          <h3>The challenge</h3>
-          <p>{view.challenge}</p>
-          {selected === 0 && (
-            <>
+          <div className="case-overview">
+            <div>
+              <h3>The challenge</h3>
+              <p>{view.challenge}</p>
               <h3>My contribution</h3>
-              <p>{project.contribution}</p>
-            </>
-          )}
-          <h3>System architecture</h3>
-          <Diagram project={view} />
+              <p>{view.contribution}</p>
+            </div>
+            <div className="case-architecture">
+              <h3>System architecture</h3>
+              <Diagram project={view} />
+            </div>
+          </div>
+          <h3>How it works</h3>
           <ol className="steps">
             {view.steps.map((s) => (
               <li key={s.title}>{s.detail}</li>
@@ -438,47 +442,50 @@ function CaseStudy({ project, workflowIndex }: ProjectTarget) {
           )}
           <Tags items={selected === 0 && project.technologies ? project.technologies : view.tags} />
         </div>
-        {conversation && <ArchitectureDemo project={project} />}
+        {conversation && view.id !== 'web-search' && <ArchitectureDemo key={view.id} workflowId={selected ? view.id : undefined} />}
       </div>
     </section>
   )
 }
 
 function Projects() {
-  const [filter, setFilter] = useState('All')
-  const filters = ['All', ...Array.from(new Set(data.projects.flatMap((project) => project.tags))).slice(0, 5)]
-  const projects = filter === 'All' ? data.projects : data.projects.filter((project) => project.tags.includes(filter))
   return (
     <section id="projects" className="shell band" tabIndex={-1}>
-      <div className="project-heading">
-        <SectionTitle {...data.headings.projects} />
-        <div className="project-filters" role="group" aria-label="Filter projects by technology">
-          {filters.map((item) => (
-            <button key={item} aria-pressed={filter === item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)}>
-              {item}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="project-list grid gap-6 md:grid-cols-2">
-        {projects.map((project) => {
-          return (
-            <article key={project.id} className="project panel relative flex flex-col">
-              <div className="project-copy flex grow flex-col items-start">
-                <p className="category">{project.field}</p>
-                <h3>{project.title}</h3>
-                <p className="grow">{project.summary}</p>
-                <Tags items={project.tags} />
-                <a className="btn project-details" aria-label={'View Details for ' + project.title} href={projectHref(project)}>
-                  View Details <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-              </div>
-              <Diagram project={project} />
-            </article>
-          )
-        })}
-      </div>
-      {conversation && <ArchitectureDemo />}
+      <SectionTitle {...data.headings.projects} />
+      {data.projects.map((project) => (
+        <article className="project panel featured-case" key={project.id} aria-labelledby={project.id + '-title'}>
+          <div className="featured-overview">
+            <div className="project-copy">
+              <p className="category">{project.field}</p>
+              <h3 id={project.id + '-title'}>{project.title}</h3>
+              <p>{project.summary}</p>
+              <Tags items={project.tags} />
+              <a className="btn primary project-details" href={projectHref(project)}>
+                View case study <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+            </div>
+            <Diagram project={project} />
+          </div>
+          <section className="featured-workflows" aria-labelledby={project.id + '-workflows'}>
+            <h4 id={project.id + '-workflows'}>Inside FinAssist</h4>
+            <div className="workflow-list">
+              {project.workflows?.map((workflow, index) => {
+                if (workflow.id === 'web-search') return null
+                const Icon = icons[workflow.steps[0].icon]
+                return (
+                  <a className="workflow-card" key={workflow.id} href={projectHref(project, index + 1)}>
+                    <Icon size={22} aria-hidden="true" />
+                    <strong>{workflow.label}</strong>
+                    <p>{workflow.summary}</p>
+                    <span>View workflow <ArrowUpRight size={15} aria-hidden="true" /></span>
+                  </a>
+                )
+              })}
+            </div>
+          </section>
+        </article>
+      ))}
+      {conversation && <ArchitectureDemo anchored />}
     </section>
   )
 }
@@ -636,6 +643,12 @@ function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) =
 }
 
 function PortfolioHome({ openChat }: { openChat: () => void }) {
+  const highlights = [
+    { Icon: BriefcaseBusiness, title: data.experienceYears, detail: 'Software engineering', href: '#experience' },
+    { Icon: Sparkles, title: 'Generative AI', detail: 'Current focus', href: '#about' },
+    { Icon: Network, title: 'RAG & agents', detail: 'Technical expertise', href: '#skills' },
+    { Icon: Landmark, title: 'FinAssist', detail: 'Featured case study', href: '#project/finassist' },
+  ]
   return (
     <section id="home" className="shell portfolio-home" aria-labelledby="name">
       <div className="portfolio-hero">
@@ -649,23 +662,22 @@ function PortfolioHome({ openChat }: { openChat: () => void }) {
             <button className="btn" onClick={openChat}><Sparkles /> Ask Pavan AI</button>
           </div>
         </div>
-        <div className="hero-system" aria-label="Documents, RAG, agents and Text-to-SQL">
-          <span><FileText /> Documents</span><span><Layers /> RAG</span>
+        <div className="hero-system" aria-label="Generative AI capabilities">
+          <span><FileText aria-hidden="true" /> DocSearch & RAG</span><span><Network aria-hidden="true" /> Agentic AI</span>
           <div className="hero-chip"><Cpu aria-hidden="true" /><strong>GenAI</strong></div>
-          <span><Network /> Agents</span><span><Database /> Text-to-SQL</span>
+          <span><Database aria-hidden="true" /> Text-to-SQL</span><span><Layers aria-hidden="true" /> Enterprise AI</span>
         </div>
       </div>
-      <div className="home-credentials">
-        <div className="home-tenure"><BriefcaseBusiness aria-hidden="true" /><strong>{data.engineeringExperience}</strong></div>
-        <div className="home-companies" aria-label="Work experience">
-          {data.experience.map(({ company, logo }) => (
-            <a key={company} href="#experience" aria-label={company + ' work experience'}>
-              <img src={import.meta.env.BASE_URL + logo} alt={company} />
+      <ul className="home-credentials" aria-label="Portfolio highlights">
+        {highlights.map(({ Icon, title, detail, href }) => (
+          <li key={title}>
+            <a href={href}>
+              <Icon aria-hidden="true" />
+              <span><strong>{title}</strong><small>{detail}</small></span>
             </a>
-          ))}
-        </div>
-        <a className="case-back" href="#about">About me <ArrowRight size={17} aria-hidden="true" /></a>
-      </div>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -675,7 +687,7 @@ function Learnings() {
     <section id="learnings" className="shell band">
       <SectionTitle label="Technical notes" title="Learnings" />
       <div className="learnings-grid">
-        {data.learnings.map(({ title, summary, takeaway, projectId }, index) => {
+        {data.learnings.map(({ title, summary, takeaway, href }, index) => {
           const Icon = [Layers, Network, Database][index]
           return (
             <article key={title} className="panel learning-card">
@@ -683,7 +695,7 @@ function Learnings() {
               <h3>{title}</h3>
               <p>{summary}</p>
               <details><summary>Read note</summary><p>{takeaway}</p></details>
-              <a href={'#project/' + projectId}>Related case study <ArrowUpRight size={15} aria-hidden="true" /></a>
+              <a href={href}>Related workflow <ArrowUpRight size={15} aria-hidden="true" /></a>
             </article>
           )
         })}
@@ -694,30 +706,37 @@ function Learnings() {
 
 function Experience() {
   return (
-    <section id="experience" className="shell band experience grid lg:grid-cols-[36%_1fr]">
+    <section id="experience" className="shell band experience">
       <div className="career-summary">
         <SectionTitle {...data.headings.experience} />
         <p>{data.background}</p>
       </div>
       <div className="timeline">
         {data.experience.map((job) => (
-          <article key={job.company}>
-            <p className="period">{job.period}</p>
-            <div className="timeline-detail">
-              <h3>{job.role} <span>at {job.company}</span></h3>
-              <p>{job.summary}</p>
-              <Tags items={job.tags} />
+          <article key={job.company} className="timeline-entry">
+            <div className="timeline-card panel">
+              <img className="company-logo" src={import.meta.env.BASE_URL + job.logo} alt={job.company} width="96" height="72" />
+              <div className="timeline-detail">
+                <div className="timeline-heading">
+                  <h3>{job.company} <span>· {job.role}</span></h3>
+                  <p className="period">{job.period}</p>
+                </div>
+                <p>{job.summary}</p>
+                <Tags items={job.tags} />
+              </div>
             </div>
           </article>
         ))}
-        <article>
-          <p className="period flex items-center gap-2">
-            <GraduationCap size={18} />
-            Education · {data.education.year}
-          </p>
-          <div className="timeline-detail">
-            <h3>{data.education.degree}</h3>
-            <p>{data.education.school}</p>
+        <article className="timeline-entry">
+          <div className="timeline-card panel">
+            <div className="timeline-education"><GraduationCap size={30} aria-hidden="true" /></div>
+            <div className="timeline-detail">
+              <div className="timeline-heading">
+                <h3>{data.education.degree}</h3>
+                <p className="period">Education · {data.education.year}</p>
+              </div>
+              <p>{data.education.school}</p>
+            </div>
           </div>
         </article>
       </div>
@@ -765,7 +784,12 @@ function App() {
   useLayoutEffect(() => {
     const changed = previousHash.current !== hash
     previousHash.current = hash
-    if (!conversation && !projectTarget(hash)) return
+    const target = projectTarget(hash)
+    if (!conversation && !target) return
+    if (target) {
+      const canonicalHash = projectHref(target.project, target.workflowIndex)
+      if (hash !== canonicalHash) history.replaceState(history.state, '', canonicalHash)
+    }
     const scrollTarget = hash === '#architecture-demo' ? 'architecture-demo' : page === 'contact' ? 'contact' : null
     if (scrollTarget) {
       document.getElementById(scrollTarget)?.scrollIntoView({ block: 'start', behavior: 'instant' })

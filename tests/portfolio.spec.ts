@@ -24,17 +24,28 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready)
 })
 
-test('Home shows the company logos and portfolio metadata', async ({ page }) => {
+test('Home shows the highlights strip and portfolio metadata', async ({ page }) => {
   await expect(page).toHaveTitle(data.name + ' | ' + data.title)
   await expect(page.locator('meta[name=description]')).toHaveAttribute('content', data.description)
-  await expect(page.locator('#home')).toContainText(data.engineeringExperience)
-  for (const { company } of data.experience) {
-    const logo = page.getByRole('img', { name: company, exact: true })
-    await expect(logo).toHaveJSProperty('complete', true)
-    expect(await logo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
-  }
+  const highlights = page.getByRole('list', { name: 'Portfolio highlights' })
+  await expect(highlights.getByRole('listitem')).toHaveCount(4)
+  await expect(highlights).toContainText(data.experienceYears)
+  await expect(highlights.getByRole('link', { name: 'FinAssist Featured case study' })).toHaveAttribute('href', '#project/finassist')
   await expect(page.locator('#home')).toBeVisible()
   await expect(page.locator('#projects')).toBeHidden()
+})
+
+test('Experience has the matching logo on each company card', async ({ page }) => {
+  await page.goto('/#experience')
+  for (const { company } of data.experience) {
+    const entry = page.locator('#experience article').filter({ has: page.getByRole('heading', { name: new RegExp(company) }) })
+    const logo = entry.getByRole('img', { name: company, exact: true })
+    const card = entry.locator('.timeline-card')
+    await expect(logo).toBeVisible()
+    await expect(logo).toHaveJSProperty('complete', true)
+    expect(await logo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+    expect((await card.boundingBox())!.width).toBeGreaterThan((await entry.boundingBox())!.width - 30)
+  }
 })
 
 test('About keeps the portrait, education and contact links', async ({ page }) => {
@@ -77,42 +88,39 @@ test('navigation uses six separate views and keeps the chatbot available', async
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
 })
 
-test('Projects shows exactly four cards with filters and independent case studies', async ({ page }) => {
+test('Projects showcases one FinAssist case study with three linked workflows', async ({ page }) => {
   await page.getByRole('link', { name: 'Explore projects' }).click()
-  const cards = page.locator('#projects .project')
-  await expect(cards.locator('h3')).toHaveText([
-    'Enterprise DocSearch – RAG System',
-    'Enterprise Text-to-SQL System',
-    'Agentic AI – LangGraph Workflows',
-    'FinAssist – AI Financial Assistant',
-  ])
-  const filters = page.getByRole('group', { name: 'Filter projects by technology' })
-  await filters.getByRole('button', { name: 'FAISS', exact: true }).click()
-  await expect(cards).toHaveCount(data.projects.filter((project) => project.tags.includes('FAISS')).length)
-  await filters.getByRole('button', { name: 'All', exact: true }).click()
-
-  for (const project of data.projects) {
-    const card = page.getByRole('link', { name: 'View Details for ' + project.title })
-    await card.focus()
+  const projects = page.locator('#projects').getByRole('article')
+  const workflows = page.getByRole('region', { name: 'Inside FinAssist' })
+  const [project] = data.projects
+  await expect(projects).toHaveCount(1)
+  await expect(projects).toHaveAccessibleName(project.title)
+  await expect(workflows.getByRole('link')).toHaveCount(3)
+  for (const workflow of project.workflows!.slice(0, 3)) {
+    const link = workflows.getByRole('link').filter({ has: page.getByText(workflow.label, { exact: true }) })
+    await link.focus()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(new RegExp('#project/' + project.id + '$'))
+    await expect(page).toHaveURL(new RegExp('#project/finassist/' + workflow.id + '$'))
     const study = page.getByRole('region', { name: project.title })
     await expect(study.getByRole('heading', { level: 1 })).toHaveText(project.title)
-    await expect(study).toContainText(project.contribution)
-    await expect(study).toContainText(project.evaluation)
-    await expect(study.locator('.node')).toHaveCount(project.steps.length)
+    await expect(study.getByRole('tabpanel')).toContainText(workflow.contribution)
+    await expect(study).toContainText(workflow.evaluation)
+    await expect(study.locator('.node')).toHaveCount(workflow.steps.length)
     await expect(study.getByRole('region', { name: 'Run the architecture' })).toBeVisible()
     await expect(launcher(page)).toBeInViewport()
     expect(await study.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     await page.reload()
     await expect(study).toBeVisible()
     await page.getByRole('link', { name: 'Back to projects' }).click()
-    await expect(cards).toHaveCount(4)
+    await expect(projects).toHaveCount(1)
   }
+  await projects.getByRole('link', { name: 'View case study', exact: true }).click()
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('legacy FinAssist links and keyboard workflow navigation work', async ({ page }) => {
   await page.goto('/#project/enterprise-ai-search/document-search')
+  await expect(page).toHaveURL(/#project\/finassist\/document-search$/)
   const project = data.projects.find(({ id }) => id === 'finassist')!
   const tabs = page.getByRole('tab')
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
@@ -131,35 +139,51 @@ test('legacy FinAssist links and keyboard workflow navigation work', async ({ pa
   await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
 })
 
-test('architecture demos can be selected or played step by step', async ({ page }) => {
-  await page.goto('/#projects')
+test('former standalone project links open the matching FinAssist tabs', async ({ page }) => {
+  for (const [former, current] of [
+    ['enterprise-docsearch', 'document-search'],
+    ['enterprise-text-to-sql', 'text-to-sql'],
+    ['agentic-ai-langgraph', 'agentic-ai'],
+  ]) {
+    await page.goto('/#project/' + former)
+    await expect(page).toHaveURL(new RegExp('#project/finassist/' + current + '$'))
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(data.projects[0].title)
+  }
+})
+
+test('FinAssist architecture demos match the workflow and play step by step', async ({ page }) => {
+  await page.goto('/#architecture-demo')
   const demo = page.getByRole('region', { name: 'Run the architecture' })
-  for (const [index, project] of data.projects.entries()) {
-    await demo.getByRole('button', { name: project.title, exact: true }).click()
-    const example = [data.architectureDemo, data.sqlDemo, data.agentDemo, data.finAssistDemo][index]
+  await expect(demo).toContainText(data.finAssistDemo.question)
+  await demo.getByRole('button', { name: 'Run demo', exact: true }).click()
+  await expect(demo.getByRole('status')).toHaveText(data.finAssistDemo.steps[3].text, { timeout: 8000 })
+  await expect(demo.getByRole('button', { name: 'Replay demo' })).toBeVisible()
+
+  for (const [index, workflow] of data.projects[0].workflows!.slice(0, 3).entries()) {
+    await page.goto('/#project/finassist/' + workflow.id)
+    const example = [data.architectureDemo, data.sqlDemo, data.agentDemo][index]
     await expect(demo).toContainText(example.question)
     await demo.getByRole('button', { name: example.steps[2].label, exact: true }).click()
     await expect(demo.getByRole('status')).toHaveText(example.steps[2].text)
   }
-  await demo.getByRole('button', { name: data.projects[0].title, exact: true }).click()
-  await demo.getByRole('button', { name: 'Run demo', exact: true }).click()
-  await expect(demo.getByRole('status')).toHaveText(data.architectureDemo.steps[3].text, { timeout: 8000 })
-  await expect(demo.getByRole('button', { name: 'Replay demo' })).toBeVisible()
 })
 
 test('chat follows up from portfolio facts and can open the linked case study', async ({ page }) => {
   const { answer, ask } = await openChat(page)
-  const project = data.projects[1]
+  const [project] = data.projects
+  const workflow = project.workflows!.find(({ id }) => id === 'text-to-sql')!
   await ask('Tell me about Enterprise Text-to-SQL System')
-  await expect(answer).toContainText(project.summary)
+  await expect(answer).toContainText(workflow.summary)
+  await expect(answer).toContainText(project.title)
   await page.goto('/#skills')
   await expect(page.getByRole('textbox', { name: 'Ask anything about Pavan' })).toBeVisible()
   await ask('How did you test it?')
-  await expect(answer).toContainText(project.evaluation)
-  await answer.getByRole('link', { name: 'Open ' + project.title + ' case study' }).click()
+  await expect(answer).toContainText(workflow.evaluation)
+  await answer.getByRole('link', { name: 'Open Text-to-SQL workflow' }).click()
+  await expect(page).toHaveURL(/#project\/finassist\/text-to-sql$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.title)
   await openChat(page)
-  await expect(answer).toContainText(project.evaluation)
+  await expect(answer).toContainText(workflow.evaluation)
 })
 
 test('chat handles greetings, general questions, and detailed profile and contact requests', async ({ page }) => {
@@ -181,11 +205,11 @@ test('chat handles greetings, general questions, and detailed profile and contac
 test('chat progressively types responses with motion enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const { answer, ask } = await openChat(page)
-  const project = data.projects[0]
+  const workflow = data.projects[0].workflows!.find(({ id }) => id === 'document-search')!
   await ask('Tell me about Enterprise DocSearch')
   await expect(answer).toHaveAttribute('data-typing', 'true')
-  await expect(answer).toContainText(project.summary)
-  await expect(answer.getByRole('link', { name: 'Open ' + project.title + ' case study' })).toBeVisible()
+  await expect(answer).toContainText(workflow.summary)
+  await expect(answer.getByRole('link', { name: 'Open DocSearch (RAG) workflow' })).toBeVisible()
   await expect(answer).not.toHaveAttribute('data-typing', 'true')
 })
 
@@ -214,6 +238,10 @@ test('theme persists and representative views pass accessibility audits', async 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await audit()
   await page.getByLabel('Switch to dark mode').click()
+  await page.goto('/#experience')
+  await audit()
+  await page.goto('/#projects')
+  await audit()
   await page.goto('/#project/' + data.projects[0].id)
   await audit()
   await launcher(page).click()
