@@ -31,9 +31,7 @@ test('Home shows the highlights strip and portfolio metadata', async ({ page }) 
   await expect(highlights.getByRole('listitem')).toHaveCount(4)
   await expect(highlights).toContainText(data.experienceYears)
   await expect(highlights.getByRole('link', { name: data.location + ' Location' })).toHaveAttribute('href', '#about')
-  const profile = page.getByRole('region', { name: 'A little about me' })
-  await expect(profile).toContainText(data.experience[0].company)
-  await expect(profile).toContainText(data.education.degree)
+  await expect(page.getByRole('region', { name: 'A little about me' })).toHaveCount(0)
   await expect(page.locator('#home').getByAltText('Portrait of Pavan Thorat')).toHaveCount(0)
   await expect(page.locator('#home')).toContainText(data.homeIntroduction)
   await expect(page.locator('#home')).not.toContainText(data.intro)
@@ -156,13 +154,14 @@ test('navigation places Ask Pavan AI after Skills and keeps chat available', asy
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
 })
 
-test('Projects showcases one FinAssist case study with three linked workflows', async ({ page }) => {
+test('Projects showcases FinAssist and the DTC analyzer with linked FinAssist workflows', async ({ page }) => {
   await page.getByRole('link', { name: 'Explore projects' }).click()
   const projects = page.locator('#projects').getByRole('article')
   const workflows = page.getByRole('region', { name: 'Inside FinAssist' })
-  const [project] = data.projects
-  await expect(projects).toHaveCount(1)
-  await expect(projects).toHaveAccessibleName(project.title)
+  const [project, dtc] = data.projects
+  await expect(projects).toHaveCount(2)
+  await expect(projects.nth(0)).toHaveAccessibleName(project.title)
+  await expect(projects.nth(1)).toHaveAccessibleName(dtc.title)
   await expect(workflows.getByRole('link')).toHaveCount(3)
   for (const workflow of project.workflows!.slice(0, 3)) {
     const link = workflows.getByRole('link').filter({ has: page.getByText(workflow.label, { exact: true }) })
@@ -180,9 +179,9 @@ test('Projects showcases one FinAssist case study with three linked workflows', 
     await page.reload()
     await expect(study).toBeVisible()
     await page.getByRole('link', { name: 'Back to projects' }).click()
-    await expect(projects).toHaveCount(1)
+    await expect(projects).toHaveCount(2)
   }
-  await projects.getByRole('link', { name: 'View case study', exact: true }).click()
+  await projects.nth(0).getByRole('link', { name: 'View case study', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 })
 

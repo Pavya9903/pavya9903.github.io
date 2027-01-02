@@ -58,8 +58,7 @@ function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefine
     return { kind: 'location' }
   }
 
-  const project = data.projects.find(({ title }) => mentions(question, [title]))
-    ?? (mentions(question, enterprise.chatAliases) ? enterprise : undefined)
+  const project = data.projects.find(({ title, chatAliases }) => mentions(question, [title, ...chatAliases]))
   const workflowIndex = workflowFor(enterprise, question)
   if (project) return { kind: 'project', project, workflowIndex: workflowFor(project, question) }
 
@@ -171,7 +170,7 @@ export function answerPortfolio(message: string, previous?: ChatTopic): Portfoli
   }
   const topic = findTopic(question, previous)
   if (!topic) return {
-    text: 'I can help with Pavan’s work and general AI topics. Try “What is RAG?” or “Explain FinAssist in detail.”',
+    text: 'I can help with Pavan’s work and general AI topics. Try “What is RAG?”, “Explain FinAssist in detail”, or “How does the DTC analyzer work?”.',
     links: [{ label: 'Explore projects', href: '#projects' }, { label: 'Contact Pavan', href: '#contact' }],
   }
 
@@ -185,10 +184,13 @@ export function answerPortfolio(message: string, previous?: ChatTopic): Portfoli
         topic,
       }
     case 'projects':
+      {
+        const projectSummary = data.projects.map((project) => `${project.title}: ${project.summary}`).join('\n\n')
       return {
-        text: `${enterprise.title}. ${enterprise.summary} Its core workflows are DocSearch, Text-to-SQL, and Agentic AI with LangGraph.`,
-        links: [caseLink(enterprise), ...enterprise.workflows!.slice(0, 3).map((_, index) => caseLink(enterprise, index + 1))],
+        text: `${projectSummary}\n\nFinAssist’s core workflows are DocSearch, Text-to-SQL, and Agentic AI with LangGraph.`,
+        links: data.projects.flatMap((project) => [caseLink(project), ...(project === enterprise ? enterprise.workflows!.slice(0, 3).map((_, index) => caseLink(enterprise, index + 1)) : [])]),
         topic,
+      }
       }
     case 'rag': {
       const text = validation.test(question)

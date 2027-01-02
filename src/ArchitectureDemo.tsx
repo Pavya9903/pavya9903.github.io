@@ -8,6 +8,7 @@ const examples: Record<string, typeof data.architectureDemo> = {
   'document-search': data.architectureDemo,
   'text-to-sql': data.sqlDemo,
   'agentic-ai': data.agentDemo,
+  'dtc-analyzer': data.dtcDemo,
 }
 
 export function ArchitectureDemo({ workflowId, anchored = false }: { workflowId?: string; anchored?: boolean }) {

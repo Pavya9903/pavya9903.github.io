@@ -11,7 +11,7 @@ export default async function handler(request: Request): Promise<Response> {
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'llama-3.3-70b-versatile', temperature: 0.2, messages: [
+    body: JSON.stringify({ model: 'openai/gpt-oss-20b', temperature: 0.2, messages: [
       { role: 'system', content: `Answer only from this verified portfolio context. Never invent qualifications, employers, metrics or projects. If the answer is missing, say so and direct the visitor to contact Pavan.\n\n${knowledge}` },
       { role: 'user', content: body.message },
     ] }),

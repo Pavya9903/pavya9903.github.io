@@ -217,8 +217,53 @@ const finAssist = {
   ],
 } satisfies Project
 
+const dtcAnalyzer = {
+  id: 'dtc-analyzer',
+  chatAliases: ['dtc', 'dtc analyzer', 'dtc intelligent analyzer', 'diagnostic trouble code', 'diagnostic assistant', 'automotive diagnostics'],
+  title: 'DTC Intelligent Analyzer',
+  field: 'Automotive diagnostics',
+  role: 'Generative AI Engineer',
+  contribution:
+    'I designed a grounded RAG workflow for diagnostic trouble codes. I cleaned structured records, generated Sentence Transformer embeddings, indexed them in FAISS, retrieved the closest diagnostic context and passed that context to an LLM with grounding instructions.',
+  summary:
+    'A grounded RAG assistant that helps engineers understand diagnostic trouble codes by retrieving relevant records and generating focused explanations.',
+  resumeDetail:
+    'I processed structured DTC records, converted descriptions into vector embeddings and used FAISS for cosine-similarity retrieval. The assistant supplies the retrieved diagnostic context to an LLM so explanations stay tied to available records.',
+  challenge:
+    'Diagnostic engineers needed to identify DTC meanings, understand possible fault context and search large structured datasets without repeatedly looking up records by hand.',
+  steps: [
+    {
+      icon: 'file',
+      title: 'Prepare records',
+      detail: 'I cleaned and normalized structured DTC records and preserved the code, description and related metadata for retrieval.',
+    },
+    {
+      icon: 'brain',
+      title: 'Embed',
+      detail: 'I used Sentence Transformers to convert diagnostic descriptions into searchable vector representations.',
+    },
+    {
+      icon: 'database',
+      title: 'Retrieve',
+      detail: 'I indexed the vectors in FAISS and retrieved the most similar diagnostic records for each question.',
+    },
+    {
+      icon: 'message',
+      title: 'Explain',
+      detail: 'I passed the retrieved records to an LLM with grounding instructions so the response explains only the available diagnostic context.',
+    },
+  ],
+  evaluation:
+    'I checked whether the retrieved records matched the requested DTC and whether generated explanations stayed grounded in those records. Unsupported details were treated as a retrieval or prompt issue to investigate.',
+  impact:
+    'The workflow simplified diagnostic information lookup and demonstrated how a grounded GenAI assistant can support engineers working with DTC data.',
+  tags: ['RAG', 'FAISS', 'Sentence Transformers', 'DTC', 'Python'],
+  technologies: ['Python', 'LangChain', 'Sentence Transformers', 'FAISS', 'Hugging Face', 'LLMs', 'RAG', 'Pandas', 'NumPy'],
+} satisfies Project
+
 export const portfolio = {
   design: 'conversation' as Design,
+  aiEndpoint: 'https://pavan-thorat-ai.thorat9903-d40.workers.dev',
   name: 'Pavan Thorat',
   title: 'Generative AI Engineer',
   location: 'Pune, Maharashtra',
@@ -308,6 +353,15 @@ export const portfolio = {
       { label: 'Answer', text: 'Fictional example: Travel claims require a receipt under Guide §3.1. Your department’s paid expenses last month totaled $1,240.' },
     ],
   },
+  dtcDemo: {
+    question: 'What does the fictional DTC P0420 indicate?',
+    steps: [
+      { label: 'Normalize', text: 'Read the DTC code and normalize the visitor question before searching the structured diagnostic records.' },
+      { label: 'Embed', text: 'Encode the question and diagnostic descriptions with compatible sentence embeddings.' },
+      { label: 'Retrieve', text: 'FAISS returns the closest fictional diagnostic records for the requested code and fault context.' },
+      { label: 'Answer', text: 'The grounded LLM explains the DTC using only the retrieved record and clearly separates unavailable details.' },
+    ],
+  },
   aiConcepts: [
     {
       terms: ['RAG', 'retrieval augmented generation'],
@@ -359,7 +413,7 @@ export const portfolio = {
       },
     ],
   },
-  projects: [finAssist] as Project[],
+  projects: [finAssist, dtcAnalyzer] as Project[],
   background:
     'I have five years of software engineering experience. My current focus is building enterprise applications with large language models, RAG, Agentic AI and Text-to-SQL. I use Python, LangChain, LangGraph and cloud AI services to connect language models to trusted information and tools.',
   experience: [

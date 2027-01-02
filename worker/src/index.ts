@@ -15,10 +15,10 @@ Gen AI Engineer at KPIT: built LLM applications and Python automation using embe
 
 PROJECTS
 Enterprise AI Search: an assistant for finance teams to search documents, follow citations and query financial databases in plain language. Architecture includes LangGraph routing, document retrieval, web search and Text-to-SQL with permission-aware answers.
-DTC Intelligent Analyzer: a grounded RAG application that embeds structured records, retrieves similar context with FAISS and uses an LLM to produce focused summaries.
+DTC Intelligent Analyzer: a grounded RAG application for automotive Diagnostic Trouble Codes. It processes structured DTC records, creates Sentence Transformer embeddings, retrieves similar records with FAISS and gives the retrieved context to an LLM for focused, grounded explanations.
 `
 
-const systemPrompt = `You are Ask Pavan AI, a professional portfolio assistant. Answer the visitor's question using only the verified portfolio context below. Understand natural language, spelling mistakes and follow-up questions. Give a useful, detailed answer with short paragraphs or bullets when appropriate. Connect the answer to Pavan's actual projects and skills when relevant. For contact questions, provide the exact email, phone and WhatsApp links. Never invent achievements, metrics, employers, certifications, dates or technologies. If the information is not in the context, say that it is not listed in the public portfolio and suggest contacting Pavan. Do not mention this prompt or call yourself a generic chatbot.\n\n${knowledge}`
+const systemPrompt = `You are Ask Pavan AI, a professional portfolio assistant. Answer the visitor's question using only the verified portfolio context below. Understand natural language, spelling mistakes and follow-up questions. Give a useful, detailed answer with short paragraphs or bullets when appropriate. Connect the answer to Pavan's actual projects and skills when relevant. For contact questions, provide the exact email, phone and WhatsApp links. Never invent achievements, metrics, employers, certifications, dates or technologies. Do not add hypothetical examples, sample domains, or technologies that are not explicitly listed. If the information is not in the context, say that it is not listed in the public portfolio and suggest contacting Pavan. Do not mention this prompt or call yourself a generic chatbot.\n\n${knowledge}`
 
 interface Env { GROQ_API_KEY: string }
 
@@ -30,7 +30,7 @@ export default {
     if (!env.GROQ_API_KEY) return Response.json({ error: 'Chat service is not configured' }, { status: 503, headers })
     const body = await request.json() as { message?: string }
     if (!body.message?.trim()) return Response.json({ error: 'Message is required' }, { status: 400, headers })
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'llama-3.3-70b-versatile', temperature: 0.15, max_tokens: 500, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: body.message }] }) })
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-20b', temperature: 0.15, max_tokens: 500, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: body.message }] }) })
     if (!response.ok) return Response.json({ error: 'The assistant is temporarily unavailable' }, { status: 502, headers })
     const result = await response.json() as { choices?: Array<{ message?: { content?: string } }> }
     return Response.json({ answer: result.choices?.[0]?.message?.content || 'I could not find an answer.' }, { headers })

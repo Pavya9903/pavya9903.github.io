@@ -362,8 +362,9 @@
   .about-section {
     grid-template-columns: minmax(190px, 275px) minmax(0, 1fr);
     gap: clamp(28px, 5vw, 68px);
+    align-items: start;
   }
-  .about-photo { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+  .about-photo { justify-self: start; align-self: start; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
   .about-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 30%; }
   .about-copy > p + p { margin-top: 12px; }
   .profile-facts {

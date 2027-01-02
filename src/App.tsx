@@ -475,23 +475,25 @@ function Projects() {
             </div>
             <Diagram project={project} />
           </div>
-          <section className="featured-workflows" aria-labelledby={project.id + '-workflows'}>
-            <h4 id={project.id + '-workflows'}>Inside FinAssist</h4>
-            <div className="workflow-list">
-              {project.workflows?.map((workflow, index) => {
-                if (workflow.id === 'web-search') return null
-                const Icon = icons[workflow.steps[0].icon]
-                return (
-                  <a className="workflow-card" key={workflow.id} href={projectHref(project, index + 1)}>
-                    <Icon size={22} aria-hidden="true" />
-                    <strong>{workflow.label}</strong>
-                    <p>{workflow.summary}</p>
-                    <span>View workflow <ArrowUpRight size={15} aria-hidden="true" /></span>
-                  </a>
-                )
-              })}
-            </div>
-          </section>
+          {project.workflows && (
+            <section className="featured-workflows" aria-labelledby={project.id + '-workflows'}>
+              <h4 id={project.id + '-workflows'}>Inside {project.title.split('–')[0].trim()}</h4>
+              <div className="workflow-list">
+                {project.workflows.map((workflow, index) => {
+                  if (workflow.id === 'web-search') return null
+                  const Icon = icons[workflow.steps[0].icon]
+                  return (
+                    <a className="workflow-card" key={workflow.id} href={projectHref(project, index + 1)}>
+                      <Icon size={22} aria-hidden="true" />
+                      <strong>{workflow.label}</strong>
+                      <p>{workflow.summary}</p>
+                      <span>View workflow <ArrowUpRight size={15} aria-hidden="true" /></span>
+                    </a>
+                  )
+                })}
+              </div>
+            </section>
+          )}
         </article>
       ))}
       {conversation && <ArchitectureDemo anchored />}
@@ -546,6 +548,22 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
     role: 'user' | 'assistant'
   })[]>([])
   const lastTopic = useRef<ChatTopic | undefined>(undefined)
+  async function askGroq(question: string, local: PortfolioReply): Promise<PortfolioReply | null> {
+    if (!data.aiEndpoint) return null
+    try {
+      const response = await fetch(data.aiEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: question }),
+      })
+      if (!response.ok) return null
+      const result = await response.json() as { answer?: unknown }
+      if (typeof result.answer !== 'string' || !result.answer.trim()) return null
+      return { text: result.answer, links: local.links, topic: local.topic }
+    } catch {
+      return null
+    }
+  }
   async function typeAnswer(answer: PortfolioReply) {
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reducedMotion) {
@@ -571,8 +589,12 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
     setMessages((current) => [...current, { role: 'user', text }])
     setTyping(true)
     try {
-      const answer = answerPortfolio(text, lastTopic.current)
-      if (answer.topic) lastTopic.current = answer.topic
+      const local = answerPortfolio(text, lastTopic.current)
+      if (local.topic) lastTopic.current = local.topic
+      // Keep verified, link-rich portfolio answers deterministic. Groq is used for
+      // broader questions that are not covered by the structured portfolio data.
+      const needsBroaderAnswer = local.text.startsWith('I can help with Pavan’s work and general AI topics.')
+      const answer = needsBroaderAnswer ? await askGroq(text, local) ?? local : local
       await typeAnswer(answer)
     } finally {
       busy.current = false
@@ -683,7 +705,6 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
 }
 
 function PortfolioHome() {
-  const [currentRole] = data.experience
   const highlights = [
     { Icon: BriefcaseBusiness, title: data.experienceYears, detail: 'Software engineering', href: '#experience' },
     { Icon: Sparkles, title: 'Generative AI', detail: 'Current focus', href: '#about' },
@@ -718,20 +739,6 @@ function PortfolioHome() {
           </li>
         ))}
       </ul>
-      <section className="home-profile panel" aria-labelledby="home-profile-title">
-        <div className="home-profile-copy">
-          <h2 id="home-profile-title">A little about me</h2>
-          <p>{data.profile.interests}</p>
-          <dl>
-            <div><dt>Current role</dt><dd>{currentRole.role} at {currentRole.company}</dd></div>
-            <div><dt>Education</dt><dd>{data.education.degree}, {data.education.school}</dd></div>
-          </dl>
-          <div className="home-profile-links">
-            <a className="case-back" href="#about">More about me <ArrowRight size={17} aria-hidden="true" /></a>
-            <a className="case-back" href="#contact">Get in touch <ArrowUpRight size={17} aria-hidden="true" /></a>
-          </div>
-        </div>
-      </section>
     </section>
   )
 }
