@@ -12,3 +12,7 @@
 :root[data-design='conversation'] .about-card{display:none!important}
 :root[data-design='conversation'] .about-section{grid-template-columns:minmax(280px,.8fr) minmax(0,1.2fr)!important}
 :root[data-design='conversation'] .about-photo{display:block!important;min-height:520px!important;visibility:visible!important}
+
+/* Final Conversation Portfolio UI */
+:root[data-design='conversation'] .about-card{display:none!important}
+:root[data-design='conversation'] .btn.primary{background:var(--accent)!important;color:#07110f!important;border-color:var(--accent)!important}
