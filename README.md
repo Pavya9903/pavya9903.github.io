@@ -51,7 +51,7 @@ Open [the local production preview](http://127.0.0.1:4173/). The build checks Ty
 
 [The public portfolio](https://pavya9903.github.io/) is served from the root of `main` in [Pavya9903/pavya9903.github.io](https://github.com/Pavya9903/pavya9903.github.io). That branch contains the compiled website and `.nojekyll`. The editable React project is published separately on the `source` branch.
 
-Ask Pavan AI uses public portfolio data and keeps the current topic in memory in the open page. Workflow links open the matching case study directly. The architecture demo uses a scripted example with fictional data.
+The homepage opens Ask Pavan AI. Sidebar links switch to separate views using URL fragments such as `#projects` and `#about`. Ask Pavan AI uses public portfolio data and keeps the conversation in memory as visitors switch views. Workflow links open the matching case study directly. The architecture demo uses a scripted example with fictional data.
 
 1. Edit `src/portfolio.ts`, then run `npm run build` and `npm test`. Check the local preview and PDF.
 2. In a separate, up-to-date checkout of the public repository, copy the **contents** of `dist/` into the repository root. Keep `.nojekyll` and remove obsolete generated assets. Review the diff before publishing.

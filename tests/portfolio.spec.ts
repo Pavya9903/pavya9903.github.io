@@ -16,9 +16,6 @@ test('renders all sections, social links and SEO metadata', async ({ page }) => 
   await expect(page.locator('#skills article')).toHaveCount(data.skills.length)
   for (const role of data.experience)
     await expect(page.locator('#experience')).toContainText(role.company)
-  for (const url of [data.links.github, data.links.linkedin].filter(Boolean)) {
-    await expect(page.locator('#contact a[href="' + url + '"]')).toBeVisible()
-  }
   await expect(page.locator('html')).toHaveAttribute('data-design', data.design)
   await expect(page.locator('.design-picker')).toHaveCount(0)
   if (data.design === 'ember') {
@@ -28,21 +25,28 @@ test('renders all sections, social links and SEO metadata', async ({ page }) => 
     ).toBeGreaterThan(0)
   } else if (data.design === 'conversation') {
     await expect(page.getByRole('region', { name: 'Ask Pavan AI' })).toBeVisible()
+    await expect(page.locator('#projects')).toBeHidden()
+    await expect(page.locator('#skills')).toBeHidden()
+    await expect(page.locator('#about')).toBeHidden()
     await expect(page.locator('.option5-shell')).toHaveCount(0)
+    await expect(page.locator('#home a[download]')).toHaveCount(0)
+    await page.goto('/#about')
     await expect(page.getByAltText('Portrait of Pavan Thorat')).toBeVisible()
-    await expect(page.locator('main > section').last()).toHaveAttribute('id', 'about')
+    await expect(page.locator('main .workspace-view').last().locator('section').first()).toHaveAttribute('id', 'about')
     await expect(page.locator('#about #contact a[href^="tel:"]')).toBeVisible()
     await expect(page.locator('#about #contact a[href^="mailto:"]')).toBeVisible()
     await expect(page.locator('#about #contact a[href^="https://wa.me/"]')).toBeVisible()
     await expect(page.locator('#contact form')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Applied in projects' })).toHaveCount(0)
-    await expect(page.locator('#home a[download]')).toHaveCount(0)
   } else {
     await expect(
       page.locator(
         data.design === 'orbit' ? '.sky' : data.design === 'terminal' ? '.terminal-art' : '.print',
       ),
     ).toBeVisible()
+  }
+  for (const url of [data.links.github, data.links.linkedin].filter(Boolean)) {
+    await expect(page.locator('#contact a[href="' + url + '"]')).toBeVisible()
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()!.width,
@@ -66,6 +70,11 @@ test('chat remembers the workflow and opens its case study directly', async ({ p
   const history = page.getByRole('region', { name: 'Chat history' })
   await question.fill('How does Text-to-SQL work?')
   await question.press('Enter')
+  await expect(history).toContainText('Oracle schema metadata')
+  await page.getByRole('link', { name: 'View projects' }).click()
+  await expect(page.locator('#projects')).toBeVisible()
+  await expect(question).toBeHidden()
+  await page.getByRole('link', { name: 'Back to chat' }).click()
   await expect(history).toContainText('Oracle schema metadata')
 
   await question.fill('How did you test it?')
@@ -107,6 +116,7 @@ test('chat greets visitors and recognizes naturally worded contact and profile q
 
 test('featured workflow links survive reload and the fictional demo runs step by step', async ({ page }) => {
   test.skip(data.design !== 'conversation')
+  await page.goto('/#projects')
   const featured = page.locator('.featured-project')
   await expect(featured.getByText('What I built')).toBeVisible()
   await featured.getByRole('link', { name: 'Document search' }).click()
@@ -135,7 +145,7 @@ test('chat types its response progressively with motion enabled', async ({ page 
   await expect(answer).not.toHaveAttribute('data-typing', 'true')
 })
 
-test('navigation, mobile disclosure and return to top', async ({ page, isMobile }) => {
+test('navigation switches views, supports mobile disclosure and returns home', async ({ page, isMobile }) => {
   if (isMobile) {
     const menu = page.locator('.menu-toggle')
     await menu.tap()
@@ -149,16 +159,23 @@ test('navigation, mobile disclosure and return to top', async ({ page, isMobile 
     if (isMobile) await link.tap()
     else await link.click()
     await expect(page).toHaveURL(new RegExp('#' + item.id + '$'))
-    await expect(link).toHaveAttribute('aria-current', 'location')
+    await expect(link).toHaveAttribute('aria-current', data.design === 'conversation' ? 'page' : 'location')
+    if (data.design === 'conversation') {
+      const active = item.id === 'contact' ? 'about' : item.id
+      await expect(page.locator('#' + active)).toBeVisible()
+      await expect(page.locator('#home')).toBeHidden()
+      await expect(page.locator('main > .workspace-view:not([hidden])')).toHaveCount(1)
+    }
     if (isMobile) await expect(page.locator('nav')).toBeHidden()
   }
-  await page.getByText('Back to top').click()
+  await page.getByText(data.design === 'conversation' ? 'Back to chat' : 'Back to top').click()
   await expect(page.locator('h1')).toBeInViewport()
   await page.getByText('View projects').click()
   await expect(page.locator('.project').first()).toBeInViewport()
 })
 
 test('opens both case studies and restores keyboard focus', async ({ page }) => {
+  if (data.design === 'conversation') await page.goto('/#projects')
   for (const [i, project] of data.projects.entries()) {
     const card = page.getByRole('button', { name: 'View case study for ' + project.title })
     await card.focus()
@@ -203,6 +220,7 @@ test('theme persists and accessibility checks pass', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', alternate)
   await audit()
   await page.getByLabel('Switch to ' + original + ' mode').click()
+  if (data.design === 'conversation') await page.goto('/#projects')
   await page.locator('.project button').first().click()
   await audit()
 })
@@ -251,6 +269,7 @@ test('RAG advances automatically and suspends off screen', async ({ page }) => {
 })
 
 test('Enterprise AI Search covers four workflows in one accessible dialog', async ({ page }) => {
+  if (data.design === 'conversation') await page.goto('/#projects')
   const enterprise = data.projects.find((project) => project.title === 'Enterprise AI Search')!
   await expect(page.getByRole('heading', { name: enterprise.title })).toHaveCount(1)
   await page.getByRole('button', { name: 'View case study for ' + enterprise.title }).click()

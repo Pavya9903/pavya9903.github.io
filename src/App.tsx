@@ -50,6 +50,11 @@ import { answerPortfolio, type ChatTopic, type PortfolioReply } from './portfoli
 import { projectHref, projectTarget, type ProjectTarget } from './projectLinks'
 const Picker = import.meta.env.DEV && window.top === window ? lazy(() => import('./DesignPicker')) : null
 const conversation = design === 'conversation'
+function readWorkspacePage() {
+  if (projectTarget(location.hash)) return 'projects'
+  return data.navigation.find(({ id }) => location.hash === '#' + id)?.id ?? 'home'
+}
+
 const navigationIcons: Record<string, LucideIcon> = {
   home: MessageSquareText,
   projects: Layers,
@@ -133,11 +138,13 @@ function Socials() {
   )
 }
 
-function Header({ light, toggle }: { light: boolean; toggle: () => void }) {
+function Header({ light, toggle, page }: { light: boolean; toggle: () => void; page?: string }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('home')
+  const activeId = page ?? active
   const menu = useRef<HTMLButtonElement>(null)
   useEffect(() => {
+    if (conversation) return
     const sections = data.navigation.map(({ id }) => document.getElementById(id)!)
     function update() {
       const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3
@@ -216,7 +223,7 @@ function Header({ light, toggle }: { light: boolean; toggle: () => void }) {
                 key={id}
                 href={'#' + id}
                 onClick={() => setOpen(false)}
-                aria-current={active === id ? 'location' : undefined}
+                aria-current={activeId === id ? (page ? 'page' : 'location') : undefined}
               >
                 {conversation && <Icon size={18} aria-hidden="true" />}
                 {conversation && id === 'home' ? 'Ask Pavan AI' : label}
@@ -739,6 +746,31 @@ function Skills() {
 
 function App() {
   const [light, setLight] = useState(document.documentElement.dataset.theme === 'light')
+  const [page, setPage] = useState(readWorkspacePage)
+  const main = useRef<HTMLElement>(null)
+  const previousPage = useRef(page)
+  useEffect(() => {
+    if (!conversation) return
+    const update = () => setPage(readWorkspacePage())
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  useLayoutEffect(() => {
+    if (!conversation) return
+    const changed = previousPage.current !== page
+    previousPage.current = page
+    if (projectTarget(location.hash)) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
+    if (page === 'contact') {
+      document.getElementById('contact')?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+    if (changed) main.current?.focus({ preventScroll: true })
+  }, [page])
+
   useEffect(() => {
     const theme = light ? 'light' : 'dark'
     document.documentElement.dataset.theme = theme
@@ -756,22 +788,38 @@ function App() {
   }, [light])
   return (
     <>
-      <a className="skip" href="#main">
+      <a className="skip" href="#main" onClick={(event) => {
+        if (!conversation) return
+        event.preventDefault()
+        main.current?.focus()
+      }}>
         Skip to content
       </a>
-      <Header light={light} toggle={() => setLight(!light)} />
+      <Header light={light} toggle={() => setLight(!light)} page={conversation ? page : undefined} />
       <div className="portfolio-content">
-        <main id="main" className={conversation ? 'workspace-main' : undefined}>
-          {conversation ? <AskPavan inline /> : <Hero light={light} />}
-          <Projects />
-          <Experience />
-          <Skills />
-          <About />
+        <main id="main" ref={main} tabIndex={-1} className={conversation ? 'workspace-main' : undefined}>
+          {conversation ? (
+            <>
+              <div className="workspace-view" hidden={page !== 'home'}><AskPavan inline /></div>
+              <div className="workspace-view" hidden={page !== 'projects'}><Projects /></div>
+              <div className="workspace-view" hidden={page !== 'experience'}><Experience /></div>
+              <div className="workspace-view" hidden={page !== 'skills'}><Skills /></div>
+              <div className="workspace-view" hidden={page !== 'about' && page !== 'contact'}><About /></div>
+            </>
+          ) : (
+            <>
+              <Hero light={light} />
+              <Projects />
+              <Experience />
+              <Skills />
+              <About />
+            </>
+          )}
         </main>
         <footer className="shell flex items-center justify-between">
           <p>© {new Date().getFullYear()} {data.name}</p>
           <a className="inline-flex items-center gap-2" href="#home">
-            Back to top <ArrowUp size={16} />
+            {conversation && page !== 'home' ? 'Back to chat' : 'Back to top'} <ArrowUp size={16} />
           </a>
         </footer>
       </div>

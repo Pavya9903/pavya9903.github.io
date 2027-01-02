@@ -118,10 +118,14 @@
   }
   .site-header .header-link { min-height: 40px; padding-inline: 11px; }
   .portfolio-content { margin-inline-start: var(--rail-width); }
+  .workspace-main { min-height: calc(100svh - 78px); }
+  .workspace-main:focus { outline: none; }
+  .workspace-view[hidden] { display: none; }
   .workspace-main .shell, footer.shell {
     width: min(calc(100% - 88px), 1020px);
     margin-inline: auto;
   }
+  footer.shell { height: 78px; }
   .chat-home { padding-block: clamp(38px, 6vw, 82px) 44px; }
   .chat-masthead {
     padding-bottom: 24px;
@@ -244,7 +248,7 @@
     font-size: 14px;
   }
 
-  .workspace-main .band { padding-block: clamp(44px, 6vw, 72px); border-top: 1px solid var(--line); }
+  .workspace-main .band { padding-block: clamp(44px, 6vw, 72px); }
   .workspace-main .section-title { margin-bottom: 24px; }
   .workspace-main .section-title h2 { font-size: clamp(2rem, 4vw, 3.5rem); margin-top: 5px; }
   .workspace-main .panel,
@@ -412,6 +416,7 @@
       background: var(--rail);
     }
     .rail-resume { margin-block: 8px 0; }
+    .workspace-main { min-height: calc(100svh - var(--header) - 78px); }
     .workspace-main .shell, footer.shell { width: min(calc(100% - 40px), 740px); margin-inline: auto; }
   }
 }
