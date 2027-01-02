@@ -16,3 +16,13 @@
 /* Final Conversation Portfolio UI */
 :root[data-design='conversation'] .about-card{display:none!important}
 :root[data-design='conversation'] .btn.primary{background:var(--accent)!important;color:#07110f!important;border-color:var(--accent)!important}
+
+/* Reference-inspired AI lab palette */
+:root[data-design='conversation']{--bg:#080817;--panel:#10132b;--ink:#f5f7ff;--accent:#79c8ff;--border:#2b3566;--line:#20274c;--text:#b6bfdf;--chip:#151b3a;--muted:#7f8bb8;background-image:radial-gradient(circle at 82% 12%,#6e7bff20 0 2px,transparent 3px),linear-gradient(#7c8cff0a 1px,transparent 1px),linear-gradient(90deg,#7c8cff0a 1px,transparent 1px);background-size:auto,42px 42px,42px 42px}
+:root[data-design='conversation'] .site-header{background:#080817e8;border-color:#20274c}
+:root[data-design='conversation'] .btn.primary{color:#080817;background:#79c8ff;border-color:#79c8ff;box-shadow:0 0 28px #79c8ff30}
+:root[data-design='conversation'] .btn.primary:hover{background:#b7e4ff;border-color:#b7e4ff}
+:root[data-design='conversation'] .project,:root[data-design='conversation'] .skill,:root[data-design='conversation'] .timeline article,:root[data-design='conversation'] .contact-layout{background:linear-gradient(145deg,#11152f,#0c0d20);border-color:#2b3566}
+:root[data-design='conversation'] .conversation-hero{background:linear-gradient(145deg,#10152e,#080b1b);border-color:#34437d;box-shadow:0 28px 80px #0007}
+:root[data-design='conversation'] .conversation-projects article{background:#0d1230;border-color:#293665}
+:root[data-design='conversation'] .conversation-welcome{border-color:#4f9ed7}
