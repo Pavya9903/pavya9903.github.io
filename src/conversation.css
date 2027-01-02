@@ -272,7 +272,7 @@
     background: radial-gradient(var(--line) 1px, transparent 1px) center / 12px 12px, var(--diagram);
   }
   .project-list .featured-project { border-color: var(--border); }
-  .featured-project .project-copy > button::after { content: none; }
+  .project-list .project-copy > button::after { content: none; }
   .case-brief { display: grid; gap: 9px; margin-block: 5px 15px; }
   .case-brief dt, .profile-facts dt {
     color: var(--ink);
@@ -287,6 +287,7 @@
   }
   .workflow-links { display: flex; flex-wrap: wrap; gap: 7px; }
   .architecture-demo {
+    margin-top: 20px;
     padding: clamp(16px, 3vw, 24px);
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -302,6 +303,16 @@
   .demo-heading h3 { margin: 0 0 4px; font-size: 22px; }
   .demo-heading p { color: var(--muted); font-size: 14px; }
   .demo-heading .btn { min-height: 42px; padding-inline: 12px; }
+  .demo-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .demo-switch button {
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+  }
+  .demo-switch button[aria-pressed='true'] { background: var(--active); color: var(--accent); }
   .demo-question {
     display: flex;
     align-items: center;
@@ -345,6 +356,7 @@
     font-size: 14px;
     line-height: 1.6;
   }
+  .demo-result span { display: inline-block; animation: reveal-demo-step 260ms ease-out both; }
   .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
   .btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
   .about-section {
@@ -361,6 +373,16 @@
     margin-block: 18px;
   }
   .profile-facts > div { padding-top: 10px; border-top: 1px solid var(--border); }
+  .profile-facts > div:last-child { grid-column: 1 / -1; }
+  .profile-specialties { display: grid; gap: 11px; margin-block: 16px; }
+  .profile-specialties li {
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--border);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .profile-specialties strong { color: var(--ink); }
   .experience { display: block; }
   .career-summary { margin-bottom: 30px; max-width: 700px; }
   .career-summary > p { color: var(--text); }
@@ -389,6 +411,11 @@
   }
   .skill-list .skill h3, .skill-list .skill .tags { margin: 0; }
   .skill-list .skill svg { width: 22px; height: 22px; }
+}
+
+@keyframes reveal-demo-step {
+  from { opacity: .4; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 900px) {

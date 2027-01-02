@@ -32,6 +32,8 @@ test('renders all sections, social links and SEO metadata', async ({ page }) => 
     await expect(page.locator('#home a[download]')).toHaveCount(0)
     await page.goto('/#about')
     await expect(page.getByAltText('Portrait of Pavan Thorat')).toBeVisible()
+    await expect(page.locator('#about')).toContainText('Electronics Engineering')
+    await expect(page.locator('#about')).toContainText('Evaluation and debugging')
     await expect(page.locator('main .workspace-view').last().locator('section').first()).toHaveAttribute('id', 'about')
     await expect(page.locator('#about #contact a[href^="tel:"]')).toBeVisible()
     await expect(page.locator('#about #contact a[href^="mailto:"]')).toBeVisible()
@@ -114,6 +116,33 @@ test('chat greets visitors and recognizes naturally worded contact and profile q
   await expect(answer.getByRole('link', { name: 'Open WhatsApp' })).toHaveAttribute('href', 'https://wa.me/' + data.links.whatsapp)
 })
 
+test('chat explains general concepts and expands profile and project follow-ups', async ({ page }) => {
+  test.skip(data.design !== 'conversation')
+  const field = page.getByRole('textbox', { name: 'Ask anything about Pavan' })
+  const answer = page.getByRole('region', { name: 'Chat history' }).locator('.assistant').last()
+  async function ask(question: string) {
+    await field.fill(question)
+    await field.press('Enter')
+  }
+
+  await ask('What is RAG?')
+  await expect(answer).toContainText('RAG stands for retrieval-augmented generation')
+  await expect(answer).not.toContainText('splits documents into chunks')
+  await ask('Explain it in detail')
+  await expect(answer).toContainText('splits documents into chunks')
+
+  await ask('Tell me about Pavan in detail')
+  await expect(answer).toContainText('Electronics Engineering')
+  await expect(answer).toContainText('Evaluation and debugging')
+
+  await ask('Explain the DTC analyzer in detail')
+  await expect(answer).toContainText('Sentence Transformers and FAISS')
+  await expect(answer).toContainText('How it was validated')
+  await ask('Where did he deploy it?')
+  await expect(answer).toContainText('Amazon EC2')
+  await expect(answer.getByRole('link', { name: 'Open AWS deployment workflow' })).toBeVisible()
+})
+
 test('featured workflow links survive reload and the fictional demo runs step by step', async ({ page }) => {
   test.skip(data.design !== 'conversation')
   await page.goto('/#projects')
@@ -132,6 +161,31 @@ test('featured workflow links survive reload and the fictional demo runs step by
   await expect(demo.getByRole('button', { name: 'Retrieval' })).toHaveAttribute('aria-pressed', 'true')
   await expect(demo.getByRole('status')).toHaveText(data.architectureDemo.steps[3].text, { timeout: 8000 })
   await expect(demo.getByRole('button', { name: 'Replay demo' })).toBeVisible()
+})
+
+test('both projects have their own demos in the list and case study views', async ({ page }) => {
+  test.skip(data.design !== 'conversation')
+  await page.goto('/#architecture-demo')
+  await page.reload()
+  const demo = page.getByRole('region', { name: 'Run the architecture' })
+  expect(await page.locator('#projects').evaluate((section) => {
+    const lastCard = section.querySelector('.project:last-of-type')
+    const demo = section.querySelector('#architecture-demo')
+    return Boolean(lastCard && demo && (lastCard.compareDocumentPosition(demo) & Node.DOCUMENT_POSITION_FOLLOWING))
+  })).toBe(true)
+  await demo.getByRole('button', { name: 'DTC Intelligent Analyzer', exact: true }).click()
+  await expect(demo).toContainText(data.dtcDemo.question)
+  await demo.getByRole('button', { name: 'Retrieve similar records' }).click()
+  await expect(demo.getByRole('status')).toHaveText(data.dtcDemo.steps[2].text)
+
+  for (const [index, project] of data.projects.entries()) {
+    await page.getByRole('button', { name: 'View case study for ' + project.title }).click()
+    const dialog = page.getByRole('dialog', { name: project.title })
+    await expect(dialog.getByRole('region', { name: 'Run the architecture' })).toContainText(
+      index === 0 ? data.architectureDemo.question : data.dtcDemo.question,
+    )
+    await dialog.getByRole('button', { name: 'Close case study' }).click()
+  }
 })
 
 test('chat types its response progressively with motion enabled', async ({ page }) => {

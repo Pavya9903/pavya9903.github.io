@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -51,7 +51,7 @@ import { projectHref, projectTarget, type ProjectTarget } from './projectLinks'
 const Picker = import.meta.env.DEV && window.top === window ? lazy(() => import('./DesignPicker')) : null
 const conversation = design === 'conversation'
 function readWorkspacePage() {
-  if (projectTarget(location.hash)) return 'projects'
+  if (projectTarget(location.hash) || location.hash === '#architecture-demo') return 'projects'
   return data.navigation.find(({ id }) => location.hash === '#' + id)?.id ?? 'home'
 }
 
@@ -430,6 +430,12 @@ function CaseStudy({ project, workflowIndex, close }: ProjectTarget & { close: (
         >
           <h3>The challenge</h3>
           <p>{view.challenge}</p>
+          {selected === 0 && (
+            <>
+              <h3>My contribution</h3>
+              <p>{project.contribution}</p>
+            </>
+          )}
           <h3>System architecture</h3>
           <Diagram project={view} />
           <ol className="steps">
@@ -447,6 +453,7 @@ function CaseStudy({ project, workflowIndex, close }: ProjectTarget & { close: (
           )}
           <Tags items={selected === 0 && project.technologies ? project.technologies : view.tags} />
         </div>
+        {conversation && <ArchitectureDemo project={project} />}
       </div>
     </dialog>
   )
@@ -498,41 +505,39 @@ function Projects() {
         {projects.map((project) => {
           const featured = conversation && project.featured
           return (
-            <Fragment key={project.id}>
-              <article className={'project panel relative flex flex-col' + (featured ? ' featured-project' : '')}>
-                <Diagram project={project} />
-                <div className="project-copy flex grow flex-col items-start">
-                  <p className="category">{project.field}</p>
-                  <h3>{project.title}</h3>
-                  {featured ? (
-                    <>
-                      <dl className="case-brief">
-                        <div><dt>Problem</dt><dd>{featured.problem}</dd></div>
-                        <div><dt>What I built</dt><dd>{featured.contribution}</dd></div>
-                        <div><dt>How I validated it</dt><dd>{featured.validation}</dd></div>
-                      </dl>
-                      <div className="workflow-links" aria-label="Enterprise AI Search workflows" role="group">
-                        {project.workflows?.map(({ id, label }, index) => (
-                          <a key={id} href={projectHref(project, index + 1)}>{label} <ArrowUpRight size={14} aria-hidden="true" /></a>
-                        ))}
-                      </div>
-                    </>
-                  ) : <p className="grow">{project.summary}</p>}
-                  <Tags items={project.tags} />
-                  <button
-                    className="inline-flex items-center gap-2"
-                    aria-label={'View case study for ' + project.title}
-                    onClick={() => select({ project, workflowIndex: 0 })}
-                  >
-                    View case study <ArrowUpRight size={18} />
-                  </button>
-                </div>
-              </article>
-              {featured && <ArchitectureDemo />}
-            </Fragment>
+            <article key={project.id} className={'project panel relative flex flex-col' + (featured ? ' featured-project' : '')}>
+              <Diagram project={project} />
+              <div className="project-copy flex grow flex-col items-start">
+                <p className="category">{project.field}</p>
+                <h3>{project.title}</h3>
+                {featured ? (
+                  <dl className="case-brief">
+                    <div><dt>Problem</dt><dd>{featured.problem}</dd></div>
+                    <div><dt>What I built</dt><dd>{featured.contribution}</dd></div>
+                    <div><dt>How I validated it</dt><dd>{featured.validation}</dd></div>
+                  </dl>
+                ) : <p className="grow">{project.summary}</p>}
+                {conversation && project.workflows && (
+                  <div className="workflow-links" aria-label={project.title + ' workflows'} role="group">
+                    {project.workflows.map(({ id, label }, index) => (
+                      <a key={id} href={projectHref(project, index + 1)}>{label} <ArrowUpRight size={14} aria-hidden="true" /></a>
+                    ))}
+                  </div>
+                )}
+                <Tags items={project.tags} />
+                <button
+                  className="inline-flex items-center gap-2"
+                  aria-label={'View case study for ' + project.title}
+                  onClick={() => select({ project, workflowIndex: 0 })}
+                >
+                  View case study <ArrowUpRight size={18} />
+                </button>
+              </div>
+            </article>
           )
         })}
       </div>
+      {conversation && <ArchitectureDemo />}
       {selected && <CaseStudy key={projectHref(selected.project, selected.workflowIndex)} {...selected} close={closeCase} />}
     </section>
   )
@@ -544,13 +549,20 @@ function About() {
       <div className="about-photo"><img src={import.meta.env.BASE_URL + 'pavan-thorat-profile.png'} alt="Portrait of Pavan Thorat" width="1024" height="1536" loading="lazy" /></div>
       <div className="about-copy">
         <SectionTitle label="Profile" title="About me" />
-        <p>{conversation ? data.intro : data.background}</p>
+        <p>{data.profile.summary}</p>
         {conversation && (
           <dl className="profile-facts">
             <div><dt>Engineering experience</dt><dd>{data.engineeringExperience}</dd></div>
             <div><dt>Current focus</dt><dd>{data.focus}</dd></div>
+            <div><dt>Education</dt><dd>{data.education.degree}, {data.education.school}</dd></div>
           </dl>
         )}
+        <ul className="profile-specialties" aria-label="What I work on">
+          {data.profile.specialties.map(({ title, detail }) => (
+            <li key={title}><strong>{title}</strong><p>{detail}</p></li>
+          ))}
+        </ul>
+        <p>{data.profile.interests}</p>
         <section id="contact" className="about-contact" aria-labelledby="contact-title">
           <h3 id="contact-title">{data.headings.contact.title}</h3>
           <Socials />
@@ -763,8 +775,9 @@ function App() {
       window.scrollTo({ top: 0, behavior: 'instant' })
       return
     }
-    if (page === 'contact') {
-      document.getElementById('contact')?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    const scrollTarget = location.hash === '#architecture-demo' ? 'architecture-demo' : page === 'contact' ? 'contact' : null
+    if (scrollTarget) {
+      document.getElementById(scrollTarget)?.scrollIntoView({ block: 'start', behavior: 'instant' })
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' })
     }

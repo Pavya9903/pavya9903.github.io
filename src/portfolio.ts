@@ -9,6 +9,17 @@ export const portfolio = {
   focus: 'Generative AI, enterprise RAG, Agentic AI and Text-to-SQL',
   intro:
     'I build enterprise Generative AI systems with large language models (LLMs), retrieval-augmented generation (RAG), Agentic AI and Text-to-SQL.',
+  profile: {
+    summary:
+      'I’m a Generative AI engineer with five years of software engineering experience. At Wipro, I build and improve Python-based applications that help people find answers in documents and query structured enterprise data.',
+    interests:
+      'I’m interested in making AI answers reliable enough for everyday use, from ranking the right evidence to tracing why a response changed.',
+    specialties: [
+      { title: 'Retrieval and grounding', detail: 'I work across document ingestion, chunking, embeddings, hybrid retrieval and prompts that cite supporting passages.' },
+      { title: 'Agents and data tools', detail: 'I use LangGraph to route questions to document search and Text-to-SQL, and work with FastAPI, Vertex AI and Azure OpenAI.' },
+      { title: 'Evaluation and debugging', detail: 'I check retrieval relevance, compare generated answers with expected results, and use API tests and application logs to investigate inconsistent responses.' },
+    ],
+  },
   description:
     'Pavan Thorat, Generative AI Engineer. Explore enterprise AI engineering projects in RAG, Agentic AI, document intelligence and Text-to-SQL.',
   links: {
@@ -44,6 +55,53 @@ export const portfolio = {
       { label: 'Answer', text: 'Yes. You can expense one external monitor with manager approval and a receipt. Source: Fictional Workplace Guide §4.2.' },
     ],
   },
+  dtcDemo: {
+    question: 'What does the fictional diagnostic code DEMO-014 mean?',
+    steps: [
+      { label: 'Read the query', text: 'The FastAPI endpoint receives the question and extracts the fictional code from the input.' },
+      { label: 'Embed the query', text: 'A sentence-transformer model converts the question into a vector that can be compared with indexed diagnostic records.' },
+      { label: 'Retrieve similar records', text: 'FAISS retrieves a synthetic record. DEMO-014 describes a missing fan-status signal in the simulated device.' },
+      { label: 'Generate a summary', text: 'DEMO-014 indicates a missing fan-status signal in this simulation. The response cites the synthetic diagnostic record and leaves the root cause open.' },
+    ],
+  },
+  aiConcepts: [
+    {
+      terms: ['RAG', 'retrieval augmented generation'],
+      brief: 'RAG stands for retrieval-augmented generation. It retrieves relevant information before a language model writes an answer.',
+      detail: 'A typical pipeline splits documents into chunks, embeds them, and indexes the vectors for search. It retrieves and ranks passages for each question, then passes the best evidence to the model. You can measure retrieval quality and check whether each claim is supported by the returned passages.',
+      project: '#project/enterprise-ai-search/document-search',
+    },
+    {
+      terms: ['embeddings', 'embedding', 'vector search', 'vector database', 'FAISS'],
+      brief: 'An embedding is a vector that represents the meaning of a piece of text. A vector database indexes those vectors so you can search for similar entries.',
+      detail: 'A system embeds records and queries with a compatible model. It then ranks nearby vectors using a similarity measure such as cosine similarity. FAISS is a library for efficient vector indexing and similarity search.',
+      project: '#project/dtc-intelligent-analyzer',
+    },
+    {
+      terms: ['text to sql', 'natural language to sql'],
+      brief: 'Text-to-SQL translates a natural-language question into a database query.',
+      detail: 'Schema descriptions, join rules, filters and example queries help map business terms to tables and columns. Validation compares the generated query with known correct results, including whether it chose the right joins and filters.',
+      project: '#project/enterprise-ai-search/text-to-sql',
+    },
+    {
+      terms: ['agentic ai', 'ai agents', 'ai agent', 'langgraph'],
+      brief: 'An AI agent can choose a tool, use its result, and decide what step to take next. LangGraph represents that workflow with connected steps and shared state.',
+      detail: 'For an enterprise assistant, the first step can classify a question. One branch retrieves document evidence, another generates a database query, and another asks for clarification. The workflow passes the relevant state between steps.',
+      project: '#project/enterprise-ai-search',
+    },
+    {
+      terms: ['large language model', 'large language models', 'llm', 'llms', 'generative ai', 'gen ai'],
+      brief: 'Generative AI creates content such as text or code. A large language model is one kind of generative model that processes and generates text as tokens.',
+      detail: 'A language model generates a response token by token using its training and the supplied context. For factual questions about a specific collection of documents, retrieval gives the model evidence it can use and cite.',
+      project: '#project/enterprise-ai-search',
+    },
+    {
+      terms: ['grounding', 'hallucinations', 'hallucination', 'llm evaluation'],
+      brief: 'Grounding means tying an answer’s claims to supporting evidence. Evaluation checks whether the system returns relevant evidence and uses it correctly.',
+      detail: 'Measure retrieval and answer quality separately. Retrieval checks whether a relevant passage appears among the top results. Answer checks examine factual support, citation coverage and consistency with the expected response.',
+      project: '#project/enterprise-ai-search/document-search',
+    },
+  ],
   ragDemo: {
     title: 'RAG in motion',
     steps: [
@@ -60,7 +118,7 @@ export const portfolio = {
   projects: [
     {
       id: 'enterprise-ai-search',
-      chatAliases: ['enterprise search', 'financial search', 'finance assistant', 'financial assistant', 'finassist'],
+      chatAliases: ['enterprise search', 'financial search', 'finance assistant', 'financial assistant', 'first project'],
       title: 'Enterprise AI Search',
       field: 'Banking & financial services',
       role: 'Senior Generative AI Engineer',
@@ -70,13 +128,15 @@ export const portfolio = {
         contribution: 'I built LangGraph routing to document search, Text-to-SQL and web search, refined retrieval and citations, and worked on permission checks.',
         validation: 'I checked document ranking and citation coverage, compared generated SQL with reference queries, and traced mismatches during system integration testing.',
       },
+      contribution:
+        'I worked across document search, Text-to-SQL and web search. I refined retrieval and query routing, traced answers back to source passages, validated model outputs and investigated inconsistent responses with API checks and application logs.',
       summary:
         'An AI assistant that lets finance teams search documents, check citations and query financial databases in plain language.',
       resumeDetail:
         'I used LangGraph to route questions to specialized tools and applied user permissions to the results. I improved document search with FAISS and hybrid retrieval, traced citations to source passages and evaluated Text-to-SQL queries against reference SQL. I also reduced delays in web search by removing duplicate URL checks and tuning timeouts.',
       label: 'Overview',
       challenge:
-        'A banking employee might need a passage from a policy, a summary of a report or a figure from a database. Keyword search missed relevant passages, and database queries required SQL. Each answer also had to respect the employee’s access rights.',
+        'Finance teams had to search across documents with prose and tables, then switch tools for database questions. The assistant needed to route each natural-language question to the right source, produce consistent answers and respect users’ access rights.',
       steps: [
         {
           icon: 'brain',
@@ -94,7 +154,7 @@ export const portfolio = {
           icon: 'layers',
           title: 'Tools',
           detail:
-            'I integrated document retrieval, web search and Text-to-SQL into the assistant. I also worked on permission checks and automated access notifications.',
+            'I integrated document retrieval, web search and Text-to-SQL. Document search combines keyword and semantic matches to find relevant passages, while SQL uses schema context and examples to translate questions about structured data.',
         },
         {
           icon: 'message',
@@ -104,7 +164,7 @@ export const portfolio = {
         },
       ],
       evaluation:
-        'During system integration testing, I compared answers with expected results. I traced production issues through application logs and documented discrepancies in Jira for developers, testers and business stakeholders.',
+        'During system integration testing, I compared generated answers with expected results and checked API responses. I used application logs to trace whether a mismatch came from retrieval, prompt execution or answer generation and documented discrepancies for the team.',
       impact:
         'Finance teams could use one conversation to find source documents and explore financial data without writing SQL or switching between search tools.',
       tags: ['LangGraph', 'RAG', 'Text-to-SQL', 'Azure OpenAI'],
@@ -133,7 +193,7 @@ export const portfolio = {
             {
               icon: 'file',
               title: 'Chunks',
-              detail: 'I preserved document names and metadata while creating searchable chunks.',
+              detail: 'I processed text from enterprise documents into searchable chunks, preserved source metadata and examined retrieval for content spread across prose and tables.',
             },
             {
               icon: 'database',
@@ -232,42 +292,64 @@ export const portfolio = {
     },
     {
       id: 'dtc-intelligent-analyzer',
-      chatAliases: ['dtc', 'dtc analyzer', 'intelligent analyzer', 'trouble codes', 'diagnostic records'],
+      chatAliases: ['dtc', 'dtc analyzer', 'intelligent analyzer', 'trouble codes', 'diagnostic records', 'second project'],
       title: 'DTC Intelligent Analyzer',
       field: 'Generative AI · RAG',
       duration: '48 months',
       summary:
-        'A grounded RAG application that retrieves similar records and uses an LLM to summarize the most relevant context.',
+        'A RAG application that finds related Diagnostic Trouble Code records and generates a structured summary of the relevant evidence.',
+      resumeDetail:
+        'I built the Python retrieval pipeline with Sentence Transformers and FAISS, exposed it through FastAPI on Amazon EC2 and used Amazon S3 for diagnostic datasets. I checked generated summaries against the retrieved records.',
+      contribution:
+        'I built the retrieval pipeline in Python with Sentence Transformers and FAISS, designed structured prompts for the model, and deployed a FastAPI backend on AWS.',
       challenge:
-        'Users needed concise, grounded explanations from a large structured dataset. Search had to surface relevant records before the model generated a response.',
+        'Engineers had to look through scattered diagnostic records for code descriptions, trigger conditions, possible causes and recovery notes. The application needed to find related records before generating a useful summary.',
       steps: [
         {
           icon: 'database',
           title: 'DTC data',
           detail:
-            'I created embeddings from structured records so the application could search by semantic similarity.',
+            'I cleaned and prepared structured diagnostic records, then used Sentence Transformers to create embeddings for semantic search.',
         },
         {
           icon: 'search',
           title: 'FAISS',
           detail:
-            'I integrated FAISS to retrieve relevant records and supply context for the language model.',
+            'I embedded each incoming question and used FAISS to retrieve the most relevant historical records before calling the model.',
         },
         {
           icon: 'brain',
           title: 'LLM',
           detail:
-            'I designed structured prompts that use retrieved records to produce a focused, context-aware summary.',
+            'I designed prompts that organize retrieved evidence into a description, possible causes and suggested diagnostic checks.',
         },
         {
           icon: 'file',
-          title: 'Summary',
-          detail: 'I built an API layer so enterprise tools could use the analysis.',
+          title: 'FastAPI',
+          detail: 'I exposed the pipeline through FastAPI, hosted the backend on Amazon EC2 and used Amazon S3 to store diagnostic datasets.',
         },
       ],
       evaluation:
-        'I evaluated how well the summaries matched the diagnostic context. Grounding the model in retrieved records reduced hallucinations.',
+        'I compared generated summaries with the retrieved diagnostic records to check that they reflected the context and stayed supported by the available evidence.',
+      impact: 'The workflow brought relevant diagnostic history into one structured response, reducing the need to search several sources manually.',
       tags: ['RAG', 'FAISS', 'Embeddings', 'LLMs'],
+      technologies: ['Python', 'Sentence Transformers', 'FAISS', 'FastAPI', 'Amazon EC2', 'Amazon S3', 'LLMs'],
+      workflows: [
+        {
+          id: 'cloud-deployment',
+          label: 'AWS deployment',
+          chatAliases: ['aws', 'ec2', 's3', 'deploy', 'deployed', 'deployment', 'host', 'hosted', 'hosting', 'cloud'],
+          challenge: 'Make the retrieval and generation pipeline available through a shared API.',
+          steps: [
+            { icon: 'database', title: 'S3', detail: 'I stored CSV inputs and processed diagnostic records in Amazon S3.' },
+            { icon: 'layers', title: 'Embed', detail: 'I cleaned the records and generated embeddings with a sentence-transformer model.' },
+            { icon: 'search', title: 'FAISS', detail: 'I used the FAISS index to retrieve relevant records for each incoming question.' },
+            { icon: 'cpu', title: 'EC2 API', detail: 'I hosted FastAPI on Amazon EC2 to handle the request and return the LLM summary grounded in those records.' },
+          ],
+          evaluation: 'I checked that the summary matched the diagnostic context retrieved for the question.',
+          tags: ['FastAPI', 'Amazon EC2', 'Amazon S3', 'FAISS'],
+        },
+      ],
     },
   ],
   background:
@@ -278,7 +360,7 @@ export const portfolio = {
       company: 'Wipro',
       period: 'Apr 2026 – Present',
       summary:
-        'I work on document search for an enterprise AI platform. I improve RAG pipelines, investigate retrieval issues through logs and validate generated answers during system integration testing.',
+        'I work on document search and Text-to-SQL for an enterprise AI platform. I improve Python RAG pipelines, investigate retrieval issues through logs and validate model and API responses during integration testing.',
       tags: ['Python', 'RAG', 'Vertex AI', 'REST APIs'],
     },
     {
@@ -291,7 +373,7 @@ export const portfolio = {
     },
   ],
   education: {
-    degree: 'Bachelor of Technology / Engineering',
+    degree: 'Bachelor’s degree in Electronics Engineering',
     school: 'K K Wagh College of Engineering, Nashik',
     year: '2021',
   },
