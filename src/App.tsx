@@ -718,7 +718,7 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
           maxLength={500}
           required
         />
-        <button aria-label="Send question" disabled={typing || !input.trim()}>
+        <button aria-label="Send question" disabled={typing || pdfBusy || !input.trim()}>
           <Send size={18} aria-hidden="true" />
         </button>
       </form>
