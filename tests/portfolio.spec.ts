@@ -1,257 +1,199 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { PDFDocument } from 'pdf-lib'
 import { portfolio as data } from '../src/portfolio'
 
+const launcher = (page: Page) => page.getByRole('button', { name: 'Open Ask Pavan AI', exact: true })
+
+async function openChat(page: Page) {
+  await launcher(page).click()
+  const field = page.getByRole('textbox', { name: 'Ask anything about Pavan' })
+  const answer = page.getByRole('region', { name: 'Chat history' }).locator('.assistant').last()
+  return {
+    answer,
+    async ask(question: string) {
+      await field.fill(question)
+      await field.press('Enter')
+    },
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('h1')).toContainText(data.name)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(data.name)
   await page.evaluate(() => document.fonts.ready)
 })
 
-test('renders all sections, social links and SEO metadata', async ({ page }) => {
+test('Home shows the company logos and portfolio metadata', async ({ page }) => {
   await expect(page).toHaveTitle(data.name + ' | ' + data.title)
   await expect(page.locator('meta[name=description]')).toHaveAttribute('content', data.description)
-  await expect(page.locator('#projects article')).toHaveCount(data.projects.length)
-  await expect(page.locator('#skills article')).toHaveCount(data.skills.length)
-  for (const role of data.experience)
-    await expect(page.locator('#experience')).toContainText(role.company)
-  await expect(page.locator('html')).toHaveAttribute('data-design', data.design)
-  await expect(page.locator('.design-picker')).toHaveCount(0)
-  if (data.design === 'ember') {
-    await expect(page.locator('.art img')).toHaveJSProperty('complete', true)
-    expect(
-      await page.locator('.art img').evaluate((el) => (el as HTMLImageElement).naturalWidth),
-    ).toBeGreaterThan(0)
-  } else if (data.design === 'conversation') {
-    await expect(page.getByRole('region', { name: 'Ask Pavan AI' })).toBeVisible()
-    await expect(page.locator('#projects')).toBeHidden()
-    await expect(page.locator('#skills')).toBeHidden()
-    await expect(page.locator('#about')).toBeHidden()
-    await expect(page.locator('.option5-shell')).toHaveCount(0)
-    await expect(page.locator('#home a[download]')).toHaveCount(0)
-    await page.goto('/#about')
-    await expect(page.getByAltText('Portrait of Pavan Thorat')).toBeVisible()
-    await expect(page.locator('#about')).toContainText('Electronics Engineering')
-    await expect(page.locator('#about')).toContainText('Evaluation and debugging')
-    await expect(page.locator('main .workspace-view').last().locator('section').first()).toHaveAttribute('id', 'about')
-    await expect(page.locator('#about #contact a[href^="tel:"]')).toBeVisible()
-    await expect(page.locator('#about #contact a[href^="mailto:"]')).toBeVisible()
-    await expect(page.locator('#about #contact a[href^="https://wa.me/"]')).toBeVisible()
-    await expect(page.locator('#contact form')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Applied in projects' })).toHaveCount(0)
-  } else {
-    await expect(
-      page.locator(
-        data.design === 'orbit' ? '.sky' : data.design === 'terminal' ? '.terminal-art' : '.print',
-      ),
-    ).toBeVisible()
+  await expect(page.locator('#home')).toContainText(data.engineeringExperience)
+  for (const { company } of data.experience) {
+    const logo = page.getByRole('img', { name: company, exact: true })
+    await expect(logo).toHaveJSProperty('complete', true)
+    expect(await logo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
   }
-  for (const url of [data.links.github, data.links.linkedin].filter(Boolean)) {
-    await expect(page.locator('#contact a[href="' + url + '"]')).toBeVisible()
+  await expect(page.locator('#home')).toBeVisible()
+  await expect(page.locator('#projects')).toBeHidden()
+})
+
+test('About keeps the portrait, education and contact links', async ({ page }) => {
+  await page.goto('/#about')
+  await expect(page.getByAltText('Portrait of Pavan Thorat')).toBeVisible()
+  await expect(page.locator('#about')).toContainText('Electronics Engineering')
+  await expect(page.locator('#about')).toContainText('Evaluation and debugging')
+  await expect(page.locator('#contact a[href^="tel:"]')).toBeVisible()
+  await expect(page.locator('#contact a[href^="mailto:"]')).toBeVisible()
+  await expect(page.locator('#contact a[href^="https://wa.me/"]')).toBeVisible()
+  await expect(page.locator('#contact a[href="' + data.links.linkedin + '"]')).toBeVisible()
+  await expect(page.locator('#contact form')).toHaveCount(0)
+})
+
+test('navigation uses six separate views and keeps the chatbot available', async ({ page, isMobile }) => {
+  const menu = page.locator('.menu-toggle')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  if (isMobile) {
+    await menu.click()
+    await expect(nav).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeFocused()
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-    page.viewportSize()!.width,
-  )
-})
-
-test('conversation homepage accepts a real question and displays a portfolio-grounded answer', async ({ page }) => {
-  test.skip(data.design !== 'conversation')
-  await page.getByRole('button', { name: 'How does Enterprise AI Search work?' }).click()
-  const history = page.getByRole('region', { name: 'Chat history' })
-  await expect(history).toContainText('How does Enterprise AI Search work?')
-  await expect(history).toContainText(data.projects[0].summary)
-  await page.getByRole('textbox', { name: 'Ask anything about Pavan' }).fill('What is his email?')
-  await page.getByRole('button', { name: 'Send question' }).click()
-  await expect(history).toContainText(data.links.email)
-})
-
-test('chat remembers the workflow and opens its case study directly', async ({ page }) => {
-  test.skip(data.design !== 'conversation')
-  const question = page.getByRole('textbox', { name: 'Ask anything about Pavan' })
-  const history = page.getByRole('region', { name: 'Chat history' })
-  await question.fill('How does Text-to-SQL work?')
-  await question.press('Enter')
-  await expect(history).toContainText('Oracle schema metadata')
-  await page.getByRole('link', { name: 'View projects' }).click()
-  await expect(page.locator('#projects')).toBeVisible()
-  await expect(question).toBeHidden()
-  await page.getByRole('link', { name: 'Back to chat' }).click()
-  await expect(history).toContainText('Oracle schema metadata')
-
-  await question.fill('How did you test it?')
-  await question.press('Enter')
-  const answer = history.locator('.assistant').last()
-  await expect(answer).toContainText('I compared generated SQL with reference queries')
-  await answer.getByRole('link', { name: 'Open Text-to-SQL workflow' }).click()
-  await expect(page).toHaveURL(/#project\/enterprise-ai-search\/text-to-sql$/)
-  const dialog = page.getByRole('dialog', { name: 'Enterprise AI Search' })
-  await expect(dialog.getByRole('tab', { name: 'Text-to-SQL' })).toHaveAttribute('aria-selected', 'true')
-  await dialog.getByRole('button', { name: 'Close case study' }).click()
-  await expect(dialog).toHaveCount(0)
-
-  await question.fill('Tell me about the DTC analyzer')
-  await question.press('Enter')
-  await question.fill('How did you validate it?')
-  await question.press('Enter')
-  await expect(answer).toContainText(data.projects[1].evaluation)
-  await expect(answer.getByRole('link', { name: 'Open DTC Intelligent Analyzer case study' })).toHaveAttribute('href', '#project/dtc-intelligent-analyzer')
-})
-
-test('chat greets visitors and recognizes naturally worded contact and profile questions', async ({ page }) => {
-  test.skip(data.design !== 'conversation')
-  const question = page.getByRole('textbox', { name: 'Ask anything about Pavan' })
-  const answer = page.getByRole('region', { name: 'Chat history' }).locator('.assistant').last()
-  await question.fill('hi')
-  await question.press('Enter')
-  await expect(answer).toContainText('Hi! I’m Pavan’s portfolio guide.')
-
-  await question.fill('Hey, what does he do?')
-  await question.press('Enter')
-  await expect(answer).toContainText(data.focus.split(',')[0])
-  await expect(answer).toContainText(data.engineeringExperience.toLowerCase())
-
-  await question.fill('Can I get his WhatsApp?')
-  await question.press('Enter')
-  await expect(answer.getByRole('link', { name: 'Open WhatsApp' })).toHaveAttribute('href', 'https://wa.me/' + data.links.whatsapp)
-})
-
-test('chat explains general concepts and expands profile and project follow-ups', async ({ page }) => {
-  test.skip(data.design !== 'conversation')
-  const field = page.getByRole('textbox', { name: 'Ask anything about Pavan' })
-  const answer = page.getByRole('region', { name: 'Chat history' }).locator('.assistant').last()
-  async function ask(question: string) {
-    await field.fill(question)
-    await field.press('Enter')
+  expect(data.navigation).toHaveLength(6)
+  for (const { id } of data.navigation) {
+    if (isMobile) await menu.click()
+    const navLink = page.locator('nav a[href="#' + id + '"]')
+    await navLink.click()
+    await expect(page).toHaveURL(new RegExp('#' + id + '$'))
+    await expect(navLink).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('#' + id)).toBeVisible()
+    await expect(page.locator('main > .workspace-view:not([hidden])')).toHaveCount(1)
+    await expect(launcher(page)).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+    if (isMobile) await expect(nav).toBeHidden()
   }
-
-  await ask('What is RAG?')
-  await expect(answer).toContainText('RAG stands for retrieval-augmented generation')
-  await expect(answer).not.toContainText('splits documents into chunks')
-  await ask('Explain it in detail')
-  await expect(answer).toContainText('splits documents into chunks')
-
-  await ask('Tell me about Pavan in detail')
-  await expect(answer).toContainText('Electronics Engineering')
-  await expect(answer).toContainText('Evaluation and debugging')
-
-  await ask('Explain the DTC analyzer in detail')
-  await expect(answer).toContainText('Sentence Transformers and FAISS')
-  await expect(answer).toContainText('How it was validated')
-  await ask('Where did he deploy it?')
-  await expect(answer).toContainText('Amazon EC2')
-  await expect(answer.getByRole('link', { name: 'Open AWS deployment workflow' })).toBeVisible()
+  await page.getByText('Read note').first().click()
+  await expect(page.getByText(data.learnings[0].takeaway)).toBeVisible()
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
 })
 
-test('featured workflow links survive reload and the fictional demo runs step by step', async ({ page }) => {
-  test.skip(data.design !== 'conversation')
-  await page.goto('/#projects')
-  const featured = page.locator('.featured-project')
-  await expect(featured.getByText('What I built')).toBeVisible()
-  await featured.getByRole('link', { name: 'Document search' }).click()
+test('Projects shows exactly four cards with filters and independent case studies', async ({ page }) => {
+  await page.getByRole('link', { name: 'Explore projects' }).click()
+  const cards = page.locator('#projects .project')
+  await expect(cards.locator('h3')).toHaveText([
+    'Enterprise DocSearch – RAG System',
+    'Enterprise Text-to-SQL System',
+    'Agentic AI – LangGraph Workflows',
+    'FinAssist – AI Financial Assistant',
+  ])
+  const filters = page.getByRole('group', { name: 'Filter projects by technology' })
+  await filters.getByRole('button', { name: 'FAISS', exact: true }).click()
+  await expect(cards).toHaveCount(data.projects.filter((project) => project.tags.includes('FAISS')).length)
+  await filters.getByRole('button', { name: 'All', exact: true }).click()
+
+  for (const project of data.projects) {
+    const card = page.getByRole('link', { name: 'View Details for ' + project.title })
+    await card.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(new RegExp('#project/' + project.id + '$'))
+    const study = page.getByRole('region', { name: project.title })
+    await expect(study.getByRole('heading', { level: 1 })).toHaveText(project.title)
+    await expect(study).toContainText(project.contribution)
+    await expect(study).toContainText(project.evaluation)
+    await expect(study.locator('.node')).toHaveCount(project.steps.length)
+    await expect(study.getByRole('region', { name: 'Run the architecture' })).toBeVisible()
+    await expect(launcher(page)).toBeInViewport()
+    expect(await study.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await page.reload()
+    await expect(study).toBeVisible()
+    await page.getByRole('link', { name: 'Back to projects' }).click()
+    await expect(cards).toHaveCount(4)
+  }
+})
+
+test('legacy FinAssist links and keyboard workflow navigation work', async ({ page }) => {
+  await page.goto('/#project/enterprise-ai-search/document-search')
+  const project = data.projects.find(({ id }) => id === 'finassist')!
+  const tabs = page.getByRole('tab')
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await tabs.nth(1).focus()
+  await page.keyboard.press('Home')
+  for (const [index, view] of [project, ...project.workflows!].entries()) {
+    if (index) await page.keyboard.press('ArrowRight')
+    await expect(tabs.nth(index)).toBeFocused()
+    await expect(tabs.nth(index)).toHaveAttribute('aria-selected', 'true')
+    const panel = page.getByRole('tabpanel', { name: view.label })
+    await expect(panel).toContainText(view.challenge)
+    await expect(panel).toContainText(view.evaluation)
+    await expect(panel.locator('.diagram li')).toHaveText(view.steps.map((step) => step.title))
+  }
   await page.reload()
-  const dialog = page.getByRole('dialog', { name: 'Enterprise AI Search' })
-  await expect(dialog.getByRole('tab', { name: 'Document search' })).toHaveAttribute('aria-selected', 'true')
-  await dialog.getByRole('button', { name: 'Close case study' }).click()
-  await expect(dialog).toHaveCount(0)
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
+})
 
+test('architecture demos can be selected or played step by step', async ({ page }) => {
+  await page.goto('/#projects')
   const demo = page.getByRole('region', { name: 'Run the architecture' })
+  for (const [index, project] of data.projects.entries()) {
+    await demo.getByRole('button', { name: project.title, exact: true }).click()
+    const example = [data.architectureDemo, data.sqlDemo, data.agentDemo, data.finAssistDemo][index]
+    await expect(demo).toContainText(example.question)
+    await demo.getByRole('button', { name: example.steps[2].label, exact: true }).click()
+    await expect(demo.getByRole('status')).toHaveText(example.steps[2].text)
+  }
+  await demo.getByRole('button', { name: data.projects[0].title, exact: true }).click()
   await demo.getByRole('button', { name: 'Run demo', exact: true }).click()
-  await expect(demo.getByRole('button', { name: 'Tool selection' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(demo.getByRole('button', { name: 'Retrieval' })).toHaveAttribute('aria-pressed', 'true')
   await expect(demo.getByRole('status')).toHaveText(data.architectureDemo.steps[3].text, { timeout: 8000 })
   await expect(demo.getByRole('button', { name: 'Replay demo' })).toBeVisible()
 })
 
-test('both projects have their own demos in the list and case study views', async ({ page }) => {
-  test.skip(data.design !== 'conversation')
-  await page.goto('/#architecture-demo')
-  await page.reload()
-  const demo = page.getByRole('region', { name: 'Run the architecture' })
-  expect(await page.locator('#projects').evaluate((section) => {
-    const lastCard = section.querySelector('.project:last-of-type')
-    const demo = section.querySelector('#architecture-demo')
-    return Boolean(lastCard && demo && (lastCard.compareDocumentPosition(demo) & Node.DOCUMENT_POSITION_FOLLOWING))
-  })).toBe(true)
-  await demo.getByRole('button', { name: 'DTC Intelligent Analyzer', exact: true }).click()
-  await expect(demo).toContainText(data.dtcDemo.question)
-  await demo.getByRole('button', { name: 'Retrieve similar records' }).click()
-  await expect(demo.getByRole('status')).toHaveText(data.dtcDemo.steps[2].text)
-
-  for (const [index, project] of data.projects.entries()) {
-    await page.getByRole('button', { name: 'View case study for ' + project.title }).click()
-    const dialog = page.getByRole('dialog', { name: project.title })
-    await expect(dialog.getByRole('region', { name: 'Run the architecture' })).toContainText(
-      index === 0 ? data.architectureDemo.question : data.dtcDemo.question,
-    )
-    await dialog.getByRole('button', { name: 'Close case study' }).click()
-  }
+test('chat follows up from portfolio facts and can open the linked case study', async ({ page }) => {
+  const { answer, ask } = await openChat(page)
+  const project = data.projects[1]
+  await ask('Tell me about Enterprise Text-to-SQL System')
+  await expect(answer).toContainText(project.summary)
+  await page.goto('/#skills')
+  await expect(page.getByRole('textbox', { name: 'Ask anything about Pavan' })).toBeVisible()
+  await ask('How did you test it?')
+  await expect(answer).toContainText(project.evaluation)
+  await answer.getByRole('link', { name: 'Open ' + project.title + ' case study' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.title)
+  await openChat(page)
+  await expect(answer).toContainText(project.evaluation)
 })
 
-test('chat types its response progressively with motion enabled', async ({ page }) => {
-  test.skip(data.design !== 'conversation')
+test('chat handles greetings, general questions, and detailed profile and contact requests', async ({ page }) => {
+  const { answer, ask } = await openChat(page)
+  await ask('hi')
+  await expect(answer).toContainText('Hi! I’m Pavan’s portfolio guide.')
+  await ask('What is RAG?')
+  await expect(answer).toContainText('RAG stands for retrieval-augmented generation')
+  await ask('Explain it in detail')
+  await expect(answer).toContainText('splits documents into chunks')
+  await ask('Tell me about Pavan in detail')
+  await expect(answer).toContainText('Electronics Engineering')
+  await ask('Can I get his WhatsApp?')
+  await expect(answer.getByRole('link', { name: 'Open WhatsApp' })).toHaveAttribute('href', 'https://wa.me/' + data.links.whatsapp)
+  await ask('What is his email?')
+  await expect(answer).toContainText(data.links.email)
+})
+
+test('chat progressively types responses with motion enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.getByRole('button', { name: 'How does Enterprise AI Search work?' }).click()
-  const answer = page.getByRole('region', { name: 'Chat history' }).locator('.assistant').last()
+  const { answer, ask } = await openChat(page)
+  const project = data.projects[0]
+  await ask('Tell me about Enterprise DocSearch')
   await expect(answer).toHaveAttribute('data-typing', 'true')
-  await expect(answer).toContainText(data.projects[0].summary)
-  await expect(answer.getByRole('link', { name: 'Open Enterprise AI Search case study' })).toBeVisible()
+  await expect(answer).toContainText(project.summary)
+  await expect(answer.getByRole('link', { name: 'Open ' + project.title + ' case study' })).toBeVisible()
   await expect(answer).not.toHaveAttribute('data-typing', 'true')
 })
 
-test('navigation switches views, supports mobile disclosure and returns home', async ({ page, isMobile }) => {
-  if (isMobile) {
-    const menu = page.locator('.menu-toggle')
-    await menu.tap()
-    await expect(page.locator('nav')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(menu).toBeFocused()
-  }
-  for (const item of data.navigation.slice(1)) {
-    if (isMobile) await page.locator('.menu-toggle').tap()
-    const link = page.locator('nav a[href="#' + item.id + '"]')
-    if (isMobile) await link.tap()
-    else await link.click()
-    await expect(page).toHaveURL(new RegExp('#' + item.id + '$'))
-    await expect(link).toHaveAttribute('aria-current', data.design === 'conversation' ? 'page' : 'location')
-    if (data.design === 'conversation') {
-      const active = item.id === 'contact' ? 'about' : item.id
-      await expect(page.locator('#' + active)).toBeVisible()
-      await expect(page.locator('#home')).toBeHidden()
-      await expect(page.locator('main > .workspace-view:not([hidden])')).toHaveCount(1)
-    }
-    if (isMobile) await expect(page.locator('nav')).toBeHidden()
-  }
-  await page.getByText(data.design === 'conversation' ? 'Back to chat' : 'Back to top').click()
-  await expect(page.locator('h1')).toBeInViewport()
-  await page.getByText('View projects').click()
-  await expect(page.locator('.project').first()).toBeInViewport()
-})
-
-test('opens both case studies and restores keyboard focus', async ({ page }) => {
-  if (data.design === 'conversation') await page.goto('/#projects')
-  for (const [i, project] of data.projects.entries()) {
-    const card = page.getByRole('button', { name: 'View case study for ' + project.title })
-    await card.focus()
-    await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog', { name: project.title })
-    await expect(dialog).toBeVisible()
-    await expect(dialog.locator('.node')).toHaveCount(project.steps.length)
-    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-    if (i === 0) await page.keyboard.press('Escape')
-    else await dialog.getByRole('button', { name: 'Close case study' }).click()
-    await expect(dialog).toHaveCount(0)
-    await expect(card).toBeFocused()
-  }
-})
-
-test('downloads the generated public PDF', async ({ page, isMobile }) => {
-  if (data.design === 'conversation' && isMobile) await page.locator('.menu-toggle').tap()
+test('downloads the single-page résumé', async ({ page, isMobile }) => {
+  if (isMobile) await page.locator('.menu-toggle').click()
   const pending = page.waitForEvent('download')
-  const name = data.design === 'conversation' ? 'Download résumé' : 'Résumé'
-  await page.getByRole('link', { name, exact: true }).click()
-  const download = await pending
-  expect(download.suggestedFilename()).toBe(data.resume)
+  await page.getByRole('link', { name: 'Download résumé', exact: true }).click()
+  expect((await pending).suggestedFilename()).toBe(data.resume)
   const result = await page.request.get('/' + data.resume)
   expect(result.headers()['content-type']).toContain('application/pdf')
   const pdf = await PDFDocument.load(await result.body())
@@ -259,7 +201,7 @@ test('downloads the generated public PDF', async ({ page, isMobile }) => {
   expect(pdf.getPageCount()).toBe(1)
 })
 
-test('theme persists and accessibility checks pass', async ({ page }) => {
+test('theme persists and representative views pass accessibility audits', async ({ page }) => {
   async function audit() {
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -267,85 +209,13 @@ test('theme persists and accessibility checks pass', async ({ page }) => {
     expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
   }
   await audit()
-  const original = data.design === 'studio' ? 'light' : 'dark'
-  const alternate = original === 'light' ? 'dark' : 'light'
-  await page.getByLabel('Switch to ' + alternate + ' mode').click()
+  await page.getByLabel('Switch to light mode').click()
   await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', alternate)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await audit()
-  await page.getByLabel('Switch to ' + original + ' mode').click()
-  if (data.design === 'conversation') await page.goto('/#projects')
-  await page.locator('.project button').first().click()
+  await page.getByLabel('Switch to dark mode').click()
+  await page.goto('/#project/' + data.projects[0].id)
   await audit()
-})
-
-test('RAG steps are selectable with motion disabled and can be played and paused', async ({ page }) => {
-  test.skip(data.design !== 'orbit')
-  const demo = page.getByRole('region', { name: data.ragDemo.title })
-  await expect(demo).toHaveAttribute('data-running', 'false')
-  await expect(demo.getByRole('button', { name: 'Play RAG animation' })).toBeVisible()
-  const startHeight = await page.locator('#home').evaluate((el) => el.clientHeight)
-  for (const { label, text } of data.ragDemo.steps) {
-    const node = demo.getByRole('button', { name: label, exact: true })
-    await node.click()
-    await expect(node).toHaveAttribute('aria-pressed', 'true')
-    await expect(demo.locator('.rag-message')).toHaveText(text)
-    expect(await page.locator('#home').evaluate((el) => el.clientHeight)).toBe(startHeight)
-  }
-  await demo.getByRole('button', { name: 'Play RAG animation' }).click()
-  await expect(demo).toHaveAttribute('data-running', 'true')
-  await demo.getByRole('button', { name: 'Pause RAG animation' }).click()
-  await expect(demo).toHaveAttribute('data-running', 'false')
-})
-
-test('RAG advances automatically and suspends off screen', async ({ page }) => {
-  test.skip(data.design !== 'orbit')
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.reload()
-  const demo = page.locator('.rag')
-  await expect(demo).toHaveAttribute('data-running', 'true')
-  await expect(demo.locator('.rag-message')).toHaveText(data.ragDemo.steps[1].text, { timeout: 7000 })
-  await page.evaluate(() => document.getElementById('contact')!.scrollIntoView({ behavior: 'instant' }))
-  await expect(demo).toHaveAttribute('data-running', 'false')
-  await page.evaluate(() =>
-    document.querySelector('.stack')!.scrollIntoView({ block: 'center', behavior: 'instant' }),
-  )
-  await expect(demo).toHaveAttribute('data-running', 'true')
-  expect(
-    await page
-      .locator('.stack li')
-      .first()
-      .evaluate((el) => {
-        const box = el.getBoundingClientRect()
-        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
-      }),
-  ).toBeTruthy()
-})
-
-test('Enterprise AI Search covers four workflows in one accessible dialog', async ({ page }) => {
-  if (data.design === 'conversation') await page.goto('/#projects')
-  const enterprise = data.projects.find((project) => project.title === 'Enterprise AI Search')!
-  await expect(page.getByRole('heading', { name: enterprise.title })).toHaveCount(1)
-  await page.getByRole('button', { name: 'View case study for ' + enterprise.title }).click()
-  const dialog = page.getByRole('dialog')
-  const tabs = dialog.getByRole('tab')
-  await expect(tabs).toHaveCount(4)
-  await expect(dialog).toContainText(enterprise.role!)
-  await tabs.first().focus()
-  for (const [index, workflow] of [enterprise, ...enterprise.workflows!].entries()) {
-    if (index) await page.keyboard.press('ArrowRight')
-    await expect(tabs.nth(index)).toBeFocused()
-    await expect(tabs.nth(index)).toHaveAttribute('aria-selected', 'true')
-    const panel = dialog.getByRole('tabpanel', { name: workflow.label })
-    await expect(panel).toContainText(workflow.challenge)
-    await expect(panel).toContainText(workflow.evaluation)
-    await expect(panel.locator('.diagram li')).toHaveText(workflow.steps.map((s) => s.title))
-    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-  }
-  await page.keyboard.press('Home')
-  await expect(tabs.first()).toBeFocused()
-  await tabs.nth(2).click()
-  await expect(dialog.getByRole('tabpanel')).toContainText('Oracle')
-  await page.keyboard.press('Escape')
-  await expect(dialog).toHaveCount(0)
+  await launcher(page).click()
+  await audit()
 })

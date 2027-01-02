@@ -7,8 +7,10 @@ const icons = [BrainCircuit, Network, Database, MessageSquareText]
 export function ArchitectureDemo({ project }: { project?: Project }) {
   const titleId = useId()
   const [selectedProject, setSelectedProject] = useState(data.projects[0].id)
-  const isDiagnostic = (project?.id ?? selectedProject) === 'dtc-intelligent-analyzer'
-  const { question, steps } = isDiagnostic ? data.dtcDemo : data.architectureDemo
+  const projectId = project?.id ?? selectedProject
+  const { question, steps } = projectId === 'enterprise-text-to-sql' ? data.sqlDemo
+    : projectId === 'agentic-ai-langgraph' ? data.agentDemo
+    : projectId === 'finassist' ? data.finAssistDemo : data.architectureDemo
   const [step, setStep] = useState(0)
   const [playing, setPlaying] = useState(false)
   const lastStep = steps.length - 1
@@ -27,7 +29,7 @@ export function ArchitectureDemo({ project }: { project?: Project }) {
       <div className="demo-heading">
         <div>
           <h3 id={titleId}>Run the architecture</h3>
-          <p>{isDiagnostic ? 'Walk through a fictional diagnostic record.' : 'Trace a question using a fictional workplace policy.'}</p>
+          <p>Walk through the workflow with a fictional example.</p>
         </div>
         <button className="btn" onClick={() => {
           if (!playing && step === lastStep) setStep(0)

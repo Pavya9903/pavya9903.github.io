@@ -82,8 +82,7 @@ export async function createResume() {
   section(data.headings.projects.title)
   for (const p of data.projects) {
     line([p.title, p.role, p.duration].filter(Boolean).join('     '), 11, bold, ink)
-    line(p.summary)
-    line(p.resumeDetail ?? p.steps.map((step) => step.detail).join(' ') + ' ' + p.evaluation, 9.6)
+    line(p.resumeDetail, 9.6)
     y -= 7
   }
   section(data.headings.skills.title)

@@ -4,6 +4,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   ArrowUp,
+  ArrowLeft,
+  BookOpen,
   BriefcaseBusiness,
   BrainCircuit,
   Braces,
@@ -51,7 +53,9 @@ import { projectHref, projectTarget, type ProjectTarget } from './projectLinks'
 const Picker = import.meta.env.DEV && window.top === window ? lazy(() => import('./DesignPicker')) : null
 const conversation = design === 'conversation'
 function readWorkspacePage() {
-  if (projectTarget(location.hash) || location.hash === '#architecture-demo') return 'projects'
+  if (projectTarget(location.hash)) return 'case-study'
+  if (location.hash === '#architecture-demo') return 'projects'
+  if (location.hash === '#contact') return 'contact'
   return data.navigation.find(({ id }) => location.hash === '#' + id)?.id ?? 'home'
 }
 
@@ -62,6 +66,7 @@ const navigationIcons: Record<string, LucideIcon> = {
   experience: BriefcaseBusiness,
   skills: BrainCircuit,
   contact: Mail,
+  learnings: BookOpen,
 }
 
 const icons: Record<string, LucideIcon> = {
@@ -138,14 +143,14 @@ function Socials() {
   )
 }
 
-function Header({ light, toggle, page }: { light: boolean; toggle: () => void; page?: string }) {
+function Header({ light, toggle, page, openChat }: { light: boolean; toggle: () => void; page?: string; openChat: () => void }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('home')
   const activeId = page ?? active
   const menu = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (conversation) return
-    const sections = data.navigation.map(({ id }) => document.getElementById(id)!)
+    const sections = data.navigation.map(({ id }) => document.getElementById(id)).filter((section) => section !== null)
     function update() {
       const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3
       const visible = sections.filter((el) => el.getBoundingClientRect().top <= window.innerHeight * 0.32)
@@ -180,7 +185,7 @@ function Header({ light, toggle, page }: { light: boolean; toggle: () => void; p
           {conversation ? (
             <>
               <span className="rail-monogram" aria-hidden="true">PT</span>
-              <span className="rail-identity"><strong>{data.name}</strong><small>{data.title}</small></span>
+              <span className="rail-identity"><strong>Pavan <span>Thorat</span></strong></span>
             </>
           ) : (
             <svg aria-hidden="true" viewBox="0 0 58 40">
@@ -201,9 +206,7 @@ function Header({ light, toggle, page }: { light: boolean; toggle: () => void; p
           >
             {light ? <Moon /> : <Sun />}
           </button>
-          <a className="btn header-link" href="#contact" onClick={() => setOpen(false)}>
-            Let’s talk <ArrowUpRight />
-          </a>
+          {conversation ? <button className="btn header-link" onClick={openChat}><Sparkles /> Ask Pavan AI</button> : <a className="btn header-link" href="#contact">Let’s talk <ArrowUpRight /></a>}
           <button
             ref={menu}
             className="icon-btn menu-toggle"
@@ -225,8 +228,8 @@ function Header({ light, toggle, page }: { light: boolean; toggle: () => void; p
                 onClick={() => setOpen(false)}
                 aria-current={activeId === id ? (page ? 'page' : 'location') : undefined}
               >
-                {conversation && <Icon size={18} aria-hidden="true" />}
-                {conversation && id === 'home' ? 'Ask Pavan AI' : label}
+                {conversation && <Icon className="mobile-nav-icon" size={18} aria-hidden="true" />}
+                {label}
               </a>
             )
           })}
@@ -356,8 +359,7 @@ function Diagram({ project }: { project: Pick<Project, 'steps'> }) {
   )
 }
 
-function CaseStudy({ project, workflowIndex, close }: ProjectTarget & { close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+function CaseStudy({ project, workflowIndex }: ProjectTarget) {
   const [selected, setSelected] = useState(workflowIndex)
   const views = [project, ...(project.workflows ?? [])]
   const view = views[selected]
@@ -367,31 +369,14 @@ function CaseStudy({ project, workflowIndex, close }: ProjectTarget & { close: (
       history.replaceState(history.state, '', projectHref(project, index))
     }
   }
-  // Close before unmount so the browser can return focus to the opener.
-  useLayoutEffect(() => {
-    const el = dialog.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
   return (
-    <dialog
-      ref={dialog}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === dialog.current) close()
-      }}
-      aria-labelledby="study-title"
-    >
+    <section className="shell band case-page" aria-labelledby="study-title">
+      <a className="case-back" href="#projects"><ArrowLeft size={18} aria-hidden="true" /> Back to projects</a>
       <div className="study">
-        <button className="icon-btn" aria-label="Close case study" onClick={close}>
-          <X />
-        </button>
         <p className="eyebrow">{project.field}</p>
-        <h2 id="study-title">{project.title}</h2>
-        <p className="duration">
-          {project.role ?? 'Project duration'}{' '}
-          <span className="whitespace-nowrap">· {project.duration}</span>
-        </p>
+        <h1 id="study-title">{project.title}</h1>
+        <p className="case-summary">{project.summary}</p>
+        {project.duration && <p className="duration">{project.role} · {project.duration}</p>}
         {project.workflows && (
           <div className="study-tabs" role="tablist" aria-label="Project workflows">
             {views.map(({ label }, index) => (
@@ -455,38 +440,12 @@ function CaseStudy({ project, workflowIndex, close }: ProjectTarget & { close: (
         </div>
         {conversation && <ArchitectureDemo project={project} />}
       </div>
-    </dialog>
+    </section>
   )
 }
 
 function Projects() {
-  const [selected, select] = useState<ProjectTarget | null>(() => projectTarget(location.hash))
   const [filter, setFilter] = useState('All')
-  const openedFromPage = useRef(false)
-  useEffect(() => {
-    function readCaseLink(event: HashChangeEvent) {
-      const next = projectTarget(location.hash)
-      if (!projectTarget(new URL(event.oldURL).hash)) openedFromPage.current = Boolean(next)
-      if (!next) openedFromPage.current = false
-      select(next)
-    }
-    window.addEventListener('hashchange', readCaseLink)
-    return () => window.removeEventListener('hashchange', readCaseLink)
-  }, [])
-  function closeCase() {
-    select(null)
-    if (!projectTarget(location.hash)) return
-    if (openedFromPage.current) {
-      history.back()
-      return
-    }
-    history.replaceState(history.state, '', '#projects')
-    requestAnimationFrame(() => {
-      const heading = document.getElementById('projects')
-      heading?.focus({ preventScroll: true })
-      heading?.scrollIntoView()
-    })
-  }
   const filters = ['All', ...Array.from(new Set(data.projects.flatMap((project) => project.tags))).slice(0, 5)]
   const projects = filter === 'All' ? data.projects : data.projects.filter((project) => project.tags.includes(filter))
   return (
@@ -503,42 +462,23 @@ function Projects() {
       </div>
       <div className="project-list grid gap-6 md:grid-cols-2">
         {projects.map((project) => {
-          const featured = conversation && project.featured
           return (
-            <article key={project.id} className={'project panel relative flex flex-col' + (featured ? ' featured-project' : '')}>
-              <Diagram project={project} />
+            <article key={project.id} className="project panel relative flex flex-col">
               <div className="project-copy flex grow flex-col items-start">
                 <p className="category">{project.field}</p>
                 <h3>{project.title}</h3>
-                {featured ? (
-                  <dl className="case-brief">
-                    <div><dt>Problem</dt><dd>{featured.problem}</dd></div>
-                    <div><dt>What I built</dt><dd>{featured.contribution}</dd></div>
-                    <div><dt>How I validated it</dt><dd>{featured.validation}</dd></div>
-                  </dl>
-                ) : <p className="grow">{project.summary}</p>}
-                {conversation && project.workflows && (
-                  <div className="workflow-links" aria-label={project.title + ' workflows'} role="group">
-                    {project.workflows.map(({ id, label }, index) => (
-                      <a key={id} href={projectHref(project, index + 1)}>{label} <ArrowUpRight size={14} aria-hidden="true" /></a>
-                    ))}
-                  </div>
-                )}
+                <p className="grow">{project.summary}</p>
                 <Tags items={project.tags} />
-                <button
-                  className="inline-flex items-center gap-2"
-                  aria-label={'View case study for ' + project.title}
-                  onClick={() => select({ project, workflowIndex: 0 })}
-                >
-                  View case study <ArrowUpRight size={18} />
-                </button>
+                <a className="btn project-details" aria-label={'View Details for ' + project.title} href={projectHref(project)}>
+                  View Details <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
               </div>
+              <Diagram project={project} />
             </article>
           )
         })}
       </div>
       {conversation && <ArchitectureDemo />}
-      {selected && <CaseStudy key={projectHref(selected.project, selected.workflowIndex)} {...selected} close={closeCase} />}
     </section>
   )
 }
@@ -572,11 +512,12 @@ function About() {
   )
 }
 
-function AskPavan({ inline = false }: { inline?: boolean }) {
-  const [open, setOpen] = useState(false)
+function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
   const messagesRef = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLInputElement>(null)
+  const launcher = useRef<HTMLButtonElement>(null)
   const busy = useRef(false)
   const [messages, setMessages] = useState<(Pick<PortfolioReply, 'text' | 'links'> & {
     role: 'user' | 'assistant'
@@ -618,6 +559,13 @@ function AskPavan({ inline = false }: { inline?: boolean }) {
   useEffect(() => {
     if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight
   }, [messages, typing, open])
+  useEffect(() => {
+    if (open) composer.current?.focus({ preventScroll: true })
+  }, [open])
+  function closeChat() {
+    setOpen(false)
+    launcher.current?.focus({ preventScroll: true })
+  }
   const answering = typing && messages.at(-1)?.role === 'user'
   const chat = (
     <>
@@ -630,7 +578,7 @@ function AskPavan({ inline = false }: { inline?: boolean }) {
               {links && (
                 <div className="chat-source-links">
                   {links.map(({ label, href }) => (
-                    <a href={href} key={href} download={href === './' + data.resume || undefined}>
+                    <a href={href} key={href} onClick={() => { if (href.startsWith('#')) setOpen(false) }} download={href === './' + data.resume || undefined}>
                       {label} <ArrowUpRight size={14} aria-hidden="true" />
                     </a>
                   ))}
@@ -648,6 +596,7 @@ function AskPavan({ inline = false }: { inline?: boolean }) {
       </p>
       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void ask(input) }}>
         <input
+          ref={composer}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder="Ask about Pavan’s work…"
@@ -661,43 +610,86 @@ function AskPavan({ inline = false }: { inline?: boolean }) {
       </form>
     </>
   )
-  if (inline) return (
-    <section id="home" className="shell chat-home" aria-labelledby="name">
-      <div className="chat-masthead">
-        <p className="eyebrow">{data.title}</p>
-        <h1 id="name">{data.name}</h1>
-      </div>
-      <section className="chat-thread" aria-labelledby="chat-title">
-        <div className="chat-opening">
-          <span className="chat-avatar" aria-hidden="true"><Sparkles size={21} /></span>
-          <div>
-            <h2 id="chat-title">Ask Pavan AI</h2>
-            <p>{data.intro}</p>
+  return (
+    <>
+      <button ref={launcher} className="ask-launcher" aria-label={open ? 'Close Ask Pavan AI' : 'Open Ask Pavan AI'} aria-expanded={open} aria-controls={open ? 'ask-panel' : undefined} onClick={() => setOpen(!open)}>
+        <MessageSquareText aria-hidden="true" /><span>Ask Pavan AI</span>
+      </button>
+      {open && (
+        <aside id="ask-panel" className="ask-panel" aria-label="Ask Pavan AI chatbot" onKeyDown={(event) => {
+          if (event.key === 'Escape') closeChat()
+        }}>
+          <header><strong>Ask Pavan AI</strong><button aria-label="Close chatbot" onClick={closeChat}><X aria-hidden="true" /></button></header>
+          <div className="ask-guide">
+            <strong>Ask about Pavan’s work, skills, or experience.</strong>
+            <div className="chat-prompts" role="group" aria-label="Suggested questions">
+              {data.chatPrompts.map((question) => (
+                <button key={question} disabled={typing} onClick={() => void ask(question)}>{question}</button>
+              ))}
+            </div>
+          </div>
+          {chat}
+        </aside>
+      )}
+    </>
+  )
+}
+
+function PortfolioHome({ openChat }: { openChat: () => void }) {
+  return (
+    <section id="home" className="shell portfolio-home" aria-labelledby="name">
+      <div className="portfolio-hero">
+        <div>
+          <p className="availability"><span /> Available for opportunities</p>
+          <h1 id="name">Pavan <span>Thorat</span></h1>
+          <p className="hero-role">{data.title}</p>
+          <p className="intro">{data.intro}</p>
+          <div className="hero-buttons flex flex-wrap">
+            <a className="btn primary" href="#projects">Explore projects <ArrowRight /></a>
+            <button className="btn" onClick={openChat}><Sparkles /> Ask Pavan AI</button>
           </div>
         </div>
-        <div className="chat-prompts" role="group" aria-label="Suggested questions">
-          {data.chatPrompts.map((question) => (
-            <button key={question} disabled={typing} onClick={() => void ask(question)}>
-              {question} <ArrowUpRight size={15} aria-hidden="true" />
-            </button>
+        <div className="hero-system" aria-label="Documents, RAG, agents and Text-to-SQL">
+          <span><FileText /> Documents</span><span><Layers /> RAG</span>
+          <div className="hero-chip"><Cpu aria-hidden="true" /><strong>GenAI</strong></div>
+          <span><Network /> Agents</span><span><Database /> Text-to-SQL</span>
+        </div>
+      </div>
+      <div className="home-credentials">
+        <div className="home-tenure"><BriefcaseBusiness aria-hidden="true" /><strong>{data.engineeringExperience}</strong></div>
+        <div className="home-companies" aria-label="Work experience">
+          {data.experience.map(({ company, logo }) => (
+            <a key={company} href="#experience" aria-label={company + ' work experience'}>
+              <img src={import.meta.env.BASE_URL + logo} alt={company} />
+            </a>
           ))}
         </div>
-        {chat}
-      </section>
-      <div className="chat-home-links">
-        <p className="availability"><span /> Available for opportunities</p>
-        <a href="#projects">View projects <ArrowDown size={16} aria-hidden="true" /></a>
+        <a className="case-back" href="#about">About me <ArrowRight size={17} aria-hidden="true" /></a>
       </div>
     </section>
   )
-  return <>
-    <button className="ask-launcher" aria-label={open ? 'Close Ask Pavan AI' : 'Open Ask Pavan AI'} onClick={() => setOpen(!open)}><MessageSquareText /><span>ASK PAVAN AI</span></button>
-    {open && <aside className="ask-panel" aria-label="Ask Pavan AI chatbot">
-      <header><div><strong>Ask Pavan AI</strong><small><span /> grounded assistant</small></div><button aria-label="Close chatbot" onClick={() => setOpen(false)}><X /></button></header>
-      <div className="ask-guide"><strong>✦ Welcome — I’m Pavan’s AI portfolio guide.</strong><p>Explore projects, expertise and experience through a guided conversation.</p><div className="ask-guide-topics"><button onClick={() => ask('Show my projects')}>My projects</button><button onClick={() => ask('What is my expertise?')}>My expertise</button><button onClick={() => ask('Tell me about Pavan')}>About Pavan</button></div><div className="ask-guide-architecture"><button onClick={() => ask('Explain Enterprise AI Search')}><b>⌕</b><span><strong>Enterprise AI Search</strong><small>LLMs · RAG · citations · Text-to-SQL</small></span></button><button onClick={() => ask('Explain the RAG architecture')}><b>◇</b><span><strong>RAG architecture</strong><small>Retrieve → ground → generate</small></span></button><button onClick={() => ask('Explain Agentic AI skills')}><b>✦</b><span><strong>Agentic AI</strong><small>LangGraph · tools · state</small></span></button></div></div>
-      {chat}
-    </aside>}
-  </>
+}
+
+function Learnings() {
+  return (
+    <section id="learnings" className="shell band">
+      <SectionTitle label="Technical notes" title="Learnings" />
+      <div className="learnings-grid">
+        {data.learnings.map(({ title, summary, takeaway, projectId }, index) => {
+          const Icon = [Layers, Network, Database][index]
+          return (
+            <article key={title} className="panel learning-card">
+              <div className="learning-visual"><Icon size={48} aria-hidden="true" /></div>
+              <h3>{title}</h3>
+              <p>{summary}</p>
+              <details><summary>Read note</summary><p>{takeaway}</p></details>
+              <a href={'#project/' + projectId}>Related case study <ArrowUpRight size={15} aria-hidden="true" /></a>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
 }
 
 function Experience() {
@@ -758,31 +750,30 @@ function Skills() {
 
 function App() {
   const [light, setLight] = useState(document.documentElement.dataset.theme === 'light')
-  const [page, setPage] = useState(readWorkspacePage)
+  const [hash, setHash] = useState(() => location.hash)
+  const [chatOpen, setChatOpen] = useState(false)
+  const page = readWorkspacePage()
+  const selectedCase = projectTarget(hash)
+  const openChat = () => setChatOpen(true)
   const main = useRef<HTMLElement>(null)
-  const previousPage = useRef(page)
+  const previousHash = useRef(hash)
   useEffect(() => {
-    if (!conversation) return
-    const update = () => setPage(readWorkspacePage())
+    const update = () => setHash(location.hash)
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])
   useLayoutEffect(() => {
-    if (!conversation) return
-    const changed = previousPage.current !== page
-    previousPage.current = page
-    if (projectTarget(location.hash)) {
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      return
-    }
-    const scrollTarget = location.hash === '#architecture-demo' ? 'architecture-demo' : page === 'contact' ? 'contact' : null
+    const changed = previousHash.current !== hash
+    previousHash.current = hash
+    if (!conversation && !projectTarget(hash)) return
+    const scrollTarget = hash === '#architecture-demo' ? 'architecture-demo' : page === 'contact' ? 'contact' : null
     if (scrollTarget) {
       document.getElementById(scrollTarget)?.scrollIntoView({ block: 'start', behavior: 'instant' })
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
     if (changed) main.current?.focus({ preventScroll: true })
-  }, [page])
+  }, [hash, page])
 
   useEffect(() => {
     const theme = light ? 'light' : 'dark'
@@ -808,16 +799,17 @@ function App() {
       }}>
         Skip to content
       </a>
-      <Header light={light} toggle={() => setLight(!light)} page={conversation ? page : undefined} />
+      <Header light={light} toggle={() => setLight(!light)} page={conversation ? (selectedCase ? 'projects' : page === 'contact' ? 'about' : page) : undefined} openChat={openChat} />
       <div className="portfolio-content">
         <main id="main" ref={main} tabIndex={-1} className={conversation ? 'workspace-main' : undefined}>
-          {conversation ? (
+          {selectedCase ? <CaseStudy key={projectHref(selectedCase.project, selectedCase.workflowIndex)} {...selectedCase} /> : conversation ? (
             <>
-              <div className="workspace-view" hidden={page !== 'home'}><AskPavan inline /></div>
+              <div className="workspace-view" hidden={page !== 'home'}><PortfolioHome openChat={openChat} /></div>
               <div className="workspace-view" hidden={page !== 'projects'}><Projects /></div>
               <div className="workspace-view" hidden={page !== 'experience'}><Experience /></div>
               <div className="workspace-view" hidden={page !== 'skills'}><Skills /></div>
               <div className="workspace-view" hidden={page !== 'about' && page !== 'contact'}><About /></div>
+              <div className="workspace-view" hidden={page !== 'learnings'}><Learnings /></div>
             </>
           ) : (
             <>
@@ -826,17 +818,18 @@ function App() {
               <Experience />
               <Skills />
               <About />
+              <Learnings />
             </>
           )}
         </main>
         <footer className="shell flex items-center justify-between">
           <p>© {new Date().getFullYear()} {data.name}</p>
           <a className="inline-flex items-center gap-2" href="#home">
-            {conversation && page !== 'home' ? 'Back to chat' : 'Back to top'} <ArrowUp size={16} />
+            {page !== 'home' ? 'Back to home' : 'Back to top'} <ArrowUp size={16} />
           </a>
         </footer>
       </div>
-      {!conversation && <AskPavan />}
+      <AskPavan open={chatOpen} setOpen={setChatOpen} />
       {Picker && (
         <Suspense fallback={null}>
           <Picker />

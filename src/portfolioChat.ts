@@ -15,8 +15,8 @@ const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' 
 const mentions = (question: string, terms: string[]) =>
   terms.some((term) => ` ${question} `.includes(` ${normalize(term)} `))
 
-const enterprise = data.projects.find(({ id }) => id === 'enterprise-ai-search')!
-const analyzer = data.projects.find(({ id }) => id === 'dtc-intelligent-analyzer')!
+const enterprise = data.projects.find(({ id }) => id === 'finassist')!
+const docSearch = data.projects.find(({ id }) => id === 'enterprise-docsearch')!
 const workflowFor = (project: ProjectTarget['project'], question: string) =>
   (project.workflows?.findIndex(({ label, chatAliases }) => mentions(question, [label, ...chatAliases])) ?? -1) + 1
 
@@ -54,7 +54,8 @@ function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefine
   if (/\b(resume|cv|download)\b/.test(question)) return { kind: 'resume' }
   if (/\b(education|degree|college|graduat\w*|studied)\b/.test(question)) return { kind: 'education' }
 
-  const project = data.projects.find(({ title, chatAliases }) => mentions(question, [title, ...chatAliases]))
+  const project = data.projects.find(({ title }) => mentions(question, [title]))
+    ?? (mentions(question, enterprise.chatAliases) ? enterprise : undefined)
   const workflowIndex = workflowFor(enterprise, question)
   if (project) return { kind: 'project', project, workflowIndex: workflowFor(project, question) }
 
@@ -63,20 +64,14 @@ function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefine
 
   const job = data.experience.find(({ company }) => mentions(question, [company]))
   if (job) return { kind: 'experience', company: job.company }
-  const deployment = workflowFor(analyzer, question)
-  if (deployment && (previous?.kind === 'project' && previous.project.id === analyzer.id
-    || /\b(ec2|amazon s3|aws deployment)\b/.test(question))) {
-    return { kind: 'project', project: analyzer, workflowIndex: deployment }
-  }
   if (/\b(projects?|case studies)\b/.test(question) && !/\b(rag|sql|langgraph|it|that|this)\b/.test(question)) return { kind: 'projects' }
   if (previous?.kind === 'project' && /^(show|send|share|open|give).{0,35}\blink\b|^link please$/.test(question)) {
     return previous
   }
 
-  if (workflowIndex && !(previous?.kind === 'project' && previous.project.id === analyzer.id
-    && /\b(it|that|this|there|its)\b/.test(question) && workflowIndex === 1)) {
-    return { kind: 'project', project: enterprise, workflowIndex }
-  }
+  const matched = data.projects.find(({ chatAliases }) => mentions(question, chatAliases))
+  if (matched) return { kind: 'project', project: matched, workflowIndex: 0 }
+  if (workflowIndex) return { kind: 'project', project: enterprise, workflowIndex }
   if (previous?.kind === 'project' && followUp.test(question)
     && (validation.test(question) || /\b(measure\w*|tools?|technolog\w*|stack|architect\w*|step\w*|retriev\w*|work\w*|build|built|result\w*|impact|challenges?|duration|long|role|more|there|it|explain|problem)\b/.test(question))) return previous
 
@@ -129,7 +124,9 @@ function answerProject(question: string, target: ProjectTarget, detailed: boolea
   if (/\b(tools?|tech stack|technolog\w*|libraries|frameworks)\b/.test(question)) {
     return { text: `${subject} lists ${(workflow ? view.tags : project.technologies ?? view.tags).join(', ')}.`, links }
   }
-  if (/\b(how long|duration|months?)\b/.test(question)) return { text: `The portfolio lists ${project.title} as a ${project.duration} project.`, links }
+  if (/\b(how long|duration|months?)\b/.test(question)) {
+    return { text: project.duration ? `The portfolio lists ${project.title} as a ${project.duration} project.` : 'A separate duration is unavailable for this workstream.', links }
+  }
   if (/\b(role|responsib\w*|personally|contribut\w*|what did .*build)\b/.test(question)) {
     const work = workflow ? workflow.steps.map(({ detail }) => detail).join(' ') : project.contribution
     return { text: excerpt(work), links }
@@ -148,7 +145,7 @@ function answerProject(question: string, target: ProjectTarget, detailed: boolea
       links,
     }
   }
-  if (workflow || /\b(architect\w*|steps?|pipeline|how does it work|how did it work|tool routing)\b/.test(question)) {
+  if (workflow || /\b(architect\w*|steps?|pipeline|how does .*work|how did it work|tool routing)\b/.test(question)) {
     const steps = view.steps.map(({ title, detail }) => `${title}: ${detail}`).join('\n')
     return { text: `${subject}\n\n${steps}`, links }
   }
@@ -173,7 +170,7 @@ export function answerPortfolio(message: string, previous?: ChatTopic): Portfoli
   }
   const topic = findTopic(question, previous)
   if (!topic) return {
-    text: 'I can help with Pavan’s work and general AI topics. Try “What is RAG?” or “Explain the DTC project in detail.”',
+    text: 'I can help with Pavan’s work and general AI topics. Try “What is RAG?” or “Explain FinAssist in detail.”',
     links: [{ label: 'Explore projects', href: '#projects' }, { label: 'Contact Pavan', href: '#contact' }],
   }
 
@@ -193,13 +190,12 @@ export function answerPortfolio(message: string, previous?: ChatTopic): Portfoli
         topic,
       }
     case 'rag': {
-      const documentSearch = enterprise.workflows?.[0]
-      const text = documentSearch && validation.test(question)
-        ? `Document search in Enterprise AI Search\n“${documentSearch.evaluation}”\n\nDTC Intelligent Analyzer\n“${analyzer.evaluation}”`
-        : `${enterprise.title} uses document retrieval with citations. ${analyzer.summary}`
+      const text = validation.test(question)
+        ? docSearch.evaluation
+        : `${docSearch.summary} FinAssist uses document retrieval alongside SQL and web search.`
       return {
         text,
-        links: [caseLink(enterprise, 1), caseLink(analyzer)],
+        links: [caseLink(docSearch), caseLink(enterprise)],
         topic,
       }
     }

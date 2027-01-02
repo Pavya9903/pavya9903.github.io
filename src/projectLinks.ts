@@ -10,7 +10,7 @@ export function projectHref(project: Project, workflowIndex = 0) {
 export function projectTarget(hash: string): ProjectTarget | null {
   const [prefix, projectId, workflowId, ...extra] = hash.split('/')
   if (prefix !== '#project' || extra.length) return null
-  const project = data.projects.find(({ id }) => id === projectId)
+  const project = data.projects.find(({ id }) => id === (projectId === 'enterprise-ai-search' ? 'finassist' : projectId))
   if (!project) return null
   const workflowIndex = workflowId === undefined
     ? 0

@@ -32,7 +32,7 @@ Update [src/portfolio.ts](src/portfolio.ts) to change the public profile, links,
 
 ## RAG animation
 
-Orbit shows an interactive, scripted RAG example based on the DTC case study. Edit the five stage labels and explanations in `ragDemo` inside [src/portfolio.ts](src/portfolio.ts). Each step lasts four seconds. Selecting a step pauses the animation. The player starts paused when the visitor prefers reduced motion and suspends autoplay while the demo is off screen. All examples run locally in the browser without model requests.
+The Projects page and each case study provide a scripted architecture demo with fictional data. Visitors can run the demo or select its steps individually. The Orbit preview has a separate five-stage RAG animation. Edit the examples in [src/portfolio.ts](src/portfolio.ts). All examples run locally in the browser without model requests.
 
 ## Test and preview
 
@@ -45,13 +45,13 @@ npm test
 npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Open [the local production preview](http://127.0.0.1:4173/). The build checks TypeScript and writes the website and PDF to `dist/`. Tests launch an independent preview on port 4189, so build again before testing edits. Playwright covers desktop and mobile Chromium, keyboard focus, navigation, both themes, project dialogs, metadata, social link targets, and the résumé download. Axe checks the main page and an open case study.
+Open [the local production preview](http://127.0.0.1:4173/). The build checks TypeScript and writes the website and PDF to `dist/`. Tests launch an independent preview on port 4189, so build again before testing edits. Playwright covers desktop and mobile Chromium, navigation, both themes, case studies, chatbot behavior, architecture demos, and the résumé download. Axe checks Home, a case study, and the chatbot.
 
 ## Update the live GitHub Pages site
 
 [The public portfolio](https://pavya9903.github.io/) is served from the root of `main` in [Pavya9903/pavya9903.github.io](https://github.com/Pavya9903/pavya9903.github.io). That branch contains the compiled website and `.nojekyll`. The editable React project is published separately on the `source` branch.
 
-The homepage opens Ask Pavan AI. Sidebar links switch to separate views using URL fragments such as `#projects` and `#about`. Ask Pavan AI uses public portfolio data and keeps the conversation in memory as visitors switch views. Workflow links open the matching case study directly. The architecture demo uses a scripted example with fictional data.
+The top navigation switches between six views using URL fragments such as `#projects` and `#about`. Ask Pavan AI is available in the bottom-right corner of every view. It uses public portfolio data and keeps the conversation in memory as visitors switch views. Case studies and FinAssist workflows have direct links.
 
 1. Edit `src/portfolio.ts`, then run `npm run build` and `npm test`. Check the local preview and PDF.
 2. In a separate, up-to-date checkout of the public repository, copy the **contents** of `dist/` into the repository root. Keep `.nojekyll` and remove obsolete generated assets. Review the diff before publishing.
