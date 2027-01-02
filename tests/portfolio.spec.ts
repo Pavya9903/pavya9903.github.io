@@ -112,6 +112,26 @@ test('PDF demo reads a new uploaded PDF and handles unanswered questions', async
   await expect(demo.getByRole('log')).toContainText('couldn’t find a relevant passage')
 })
 
+test('portfolio chat accepts a PDF context and formats the grounded answer', async ({ page }) => {
+  await page.goto('/#ask-pavan-ai')
+  const pdf = await PDFDocument.create()
+  pdf.addPage().drawText('The launch review is due on 12 March. Important owner: platform team.', { x: 32, y: 700 })
+  await page.locator('input[aria-label="Attach a PDF"]').setInputFiles({
+    name: 'review.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await pdf.save()),
+  })
+  await expect(page.locator('.chat-pdf-context')).toContainText('review.pdf is ready')
+  const input = page.getByRole('textbox', { name: 'Ask anything about Pavan' })
+  await input.fill('When is the launch review due?')
+  await input.press('Enter')
+  const answer = page.getByRole('region', { name: 'Chat history' }).locator('.assistant').last()
+  await expect(answer).toContainText('Important')
+  await expect(answer).toContainText('Page 1')
+  await expect(answer).not.toContainText('**')
+  await expect(page.locator('footer')).toBeHidden()
+})
+
 test('navigation places Ask Pavan AI after Skills and keeps chat available', async ({ page, isMobile }) => {
   const menu = page.locator('.menu-toggle')
   const nav = page.getByRole('navigation', { name: 'Main' })

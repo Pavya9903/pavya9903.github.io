@@ -53,6 +53,7 @@ import { RagFlow } from './RagFlow'
 import { ArchitectureDemo } from './ArchitectureDemo'
 import { answerPortfolio, type ChatTopic, type PortfolioReply } from './portfolioChat'
 import { projectHref, projectTarget, type ProjectTarget } from './projectLinks'
+import { chunkPages, indexChunks, readPdf, rerank, retrieve, type Evidence, type PdfIndex } from './ragLab'
 const Picker = import.meta.env.DEV && window.top === window ? lazy(() => import('./DesignPicker')) : null
 const PdfRagDemo = lazy(() => import('./PdfRagDemo'))
 const conversation = design === 'conversation'
@@ -149,6 +150,25 @@ function Socials() {
           <ArrowUpRight />
         </a>
       )}
+    </div>
+  )
+}
+
+function AnswerText({ text }: { text: string }) {
+  const lines = text
+    .replaceAll('**', '')
+    .replaceAll('__', '')
+    .replace(/^\s*[-*]\s+/gm, '• ')
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return (
+    <div className="ask-answer">
+      {lines.map((line, index) => (
+        <span className={/^(important|key point|takeaway)\b/i.test(line) ? 'answer-highlight' : undefined} key={index}>
+          {line}
+        </span>
+      ))}
     </div>
   )
 }
@@ -547,14 +567,18 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
   const [messages, setMessages] = useState<(Pick<PortfolioReply, 'text' | 'links'> & {
     role: 'user' | 'assistant'
   })[]>([])
+  const [pdfIndex, setPdfIndex] = useState<PdfIndex | null>(null)
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const [pdfStatus, setPdfStatus] = useState('')
   const lastTopic = useRef<ChatTopic | undefined>(undefined)
-  async function askGroq(question: string, local: PortfolioReply): Promise<PortfolioReply | null> {
+  const pdfInput = useRef<HTMLInputElement>(null)
+  async function askGroq(question: string, local: PortfolioReply, evidence?: Evidence): Promise<PortfolioReply | null> {
     if (!data.aiEndpoint) return null
     try {
       const response = await fetch(data.aiEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: question }),
+        body: JSON.stringify({ message: question, evidence }),
       })
       if (!response.ok) return null
       const result = await response.json() as { answer?: unknown }
@@ -562,6 +586,22 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
       return { text: result.answer, links: local.links, topic: local.topic }
     } catch {
       return null
+    }
+  }
+  async function attachPdf(file?: File) {
+    if (!file || pdfBusy) return
+    setPdfBusy(true)
+    setPdfStatus('Reading PDF…')
+    try {
+      const pages = await readPdf(file)
+      const index = indexChunks(file.name, chunkPages(pages))
+      setPdfIndex(index)
+      setPdfStatus(`${file.name} is ready. Questions will use its retrieved passages.`)
+    } catch (error) {
+      setPdfIndex(null)
+      setPdfStatus(error instanceof Error ? error.message : 'Could not read this PDF.')
+    } finally {
+      setPdfBusy(false)
     }
   }
   async function typeAnswer(answer: PortfolioReply) {
@@ -593,8 +633,21 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
       if (local.topic) lastTopic.current = local.topic
       // Keep verified, link-rich portfolio answers deterministic. Groq is used for
       // broader questions that are not covered by the structured portfolio data.
-      const needsBroaderAnswer = local.text.startsWith('I can help with Pavan’s work and general AI topics.')
-      const answer = needsBroaderAnswer ? await askGroq(text, local) ?? local : local
+      let answer = local
+      if (pdfIndex) {
+        const evidence = rerank(retrieve(pdfIndex, text))
+        if (!evidence.length) {
+          answer = { text: `I couldn’t find a relevant passage in ${pdfIndex.name}.\n\nTry a term or phrase that appears in the document.`, links: local.links }
+        } else {
+          answer = await askGroq(text, local, evidence) ?? {
+            text: `Key points from ${pdfIndex.name}\n\n${evidence.map(({ page, text: excerpt }) => `• Page ${page}: ${excerpt}`).join('\n')}`,
+            links: local.links,
+          }
+        }
+      } else {
+        const needsBroaderAnswer = local.text.startsWith('I can help with Pavan’s work and general AI topics.')
+        answer = needsBroaderAnswer ? await askGroq(text, local) ?? local : local
+      }
       await typeAnswer(answer)
     } finally {
       busy.current = false
@@ -627,7 +680,7 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
           {messages.map(({ role, text, links }, index) => (
             <div key={index} className={'ask-message ' + role} data-typing={typing && index === messages.length - 1 && role === 'assistant' ? true : undefined}>
               <small>{role === 'user' ? 'You' : 'Pavan AI'}</small>
-              <p>{text}</p>
+              <AnswerText text={text} />
               {links && (
                 <div className="chat-source-links">
                   {links.map(({ label, href }) => (
@@ -648,6 +701,14 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
         {typing ? 'Pavan AI is responding.' : messages.at(-1)?.text}
       </p>
       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void ask(input) }}>
+        <button type="button" className="chat-upload-button" aria-label={pdfIndex ? 'Replace attached PDF' : 'Attach a PDF'} disabled={typing || pdfBusy} onClick={() => pdfInput.current?.click()}>
+          <Paperclip size={18} aria-hidden="true" />
+        </button>
+        <input ref={pdfInput} className="sr-only" type="file" accept="application/pdf,.pdf" aria-label="Attach a PDF" onChange={(event) => {
+          const file = event.currentTarget.files?.[0]
+          if (file) void attachPdf(file)
+          event.currentTarget.value = ''
+        }} />
         <input
           ref={composer}
           value={input}
@@ -661,6 +722,13 @@ function AskPavan({ open, setOpen, inline, host, pdfMode }: {
           <Send size={18} aria-hidden="true" />
         </button>
       </form>
+      {(pdfIndex || pdfStatus) && (
+        <div className="chat-pdf-context" role="status">
+          <Paperclip size={15} aria-hidden="true" />
+          <span>{pdfBusy ? 'Reading PDF…' : pdfStatus || pdfIndex?.name}</span>
+          {pdfIndex && !pdfBusy && <button type="button" aria-label="Remove attached PDF" onClick={() => { setPdfIndex(null); setPdfStatus('PDF context removed.') }}><X size={14} aria-hidden="true" /></button>}
+        </div>
+      )}
     </>
   )
   if (inline) {
@@ -918,7 +986,7 @@ function App() {
             </>
           )}
         </main>
-        <footer className="shell flex items-center justify-between">
+        <footer className={'shell flex items-center justify-between' + (chatPage ? ' ask-footer' : '')}>
           <p>© {new Date().getFullYear()} {data.name}</p>
           <a className="inline-flex items-center gap-2" href="#home">
             {page !== 'home' ? 'Back to home' : 'Back to top'} <ArrowUp size={16} />

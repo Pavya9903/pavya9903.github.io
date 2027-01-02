@@ -203,6 +203,16 @@
     color: var(--accent-ink);
   }
   .chat-composer button:disabled { background: var(--chip); color: var(--muted); cursor: default; }
+  .chat-composer .chat-upload-button { width: 42px; padding: 0; background: transparent; color: var(--accent); }
+  .chat-composer .chat-upload-button:hover:not(:disabled) { background: var(--active); }
+  .chat-pdf-context { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: .78rem; line-height: 1.4; }
+  .chat-pdf-context > svg { flex: none; color: var(--accent); }
+  .chat-pdf-context span { min-width: 0; overflow-wrap: anywhere; }
+  .chat-pdf-context button { display: grid; place-items: center; flex: none; margin-inline-start: auto; color: var(--muted); }
+  .chat-pdf-context button:hover { color: var(--accent); }
+  .ask-answer { display: grid; gap: 5px; white-space: normal; }
+  .ask-answer > span { display: block; }
+  .ask-answer .answer-highlight { padding: 5px 8px; border-inline-start: 2px solid var(--accent); background: var(--active); color: var(--ink); font-weight: 650; border-radius: 3px; }
   .ask-messages { padding: 0 1px 16px; max-height: 278px; }
   .ask-message {
     font-size: 14px;
