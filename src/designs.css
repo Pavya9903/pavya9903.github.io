@@ -38,15 +38,6 @@
       0 0 0 6px var(--bg),
       0 0 0 7px var(--accent);
   }
-  #contact {
-    background:
-      radial-gradient(
-        ellipse at 90% 130%,
-        color-mix(in srgb, var(--accent) 16%, transparent),
-        transparent 55%
-      ),
-      var(--panel);
-  }
   ::selection {
     background: var(--accent);
     color: var(--bg);
@@ -172,10 +163,6 @@
     font-family: inherit;
     font-size: 12px;
     text-transform: uppercase;
-  }
-  #contact {
-    background: var(--panel);
-    border-top: 1px solid var(--line);
   }
   .diagram .edge {
     background: var(--border);
@@ -530,12 +517,8 @@
     background: transparent;
     border-top: 0;
   }
-  .section-title,
-  #contact {
+  .section-title {
     text-align: center;
-  }
-  #contact .shell > p {
-    margin-inline: auto;
   }
   .career-summary {
     text-align: center;

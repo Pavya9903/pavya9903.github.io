@@ -27,10 +27,10 @@ export const portfolio = {
   },
   navigation: [
     { id: 'home', label: 'Home' },
-    { id: 'about', label: 'About' },
     { id: 'projects', label: 'Projects' },
     { id: 'experience', label: 'Experience' },
     { id: 'skills', label: 'Skills' },
+    { id: 'about', label: 'About' },
     { id: 'contact', label: 'Contact' },
   ],
   stack: ['Python', 'OpenAI', 'LangChain', 'Hugging Face', 'TensorFlow', 'Google Cloud'],

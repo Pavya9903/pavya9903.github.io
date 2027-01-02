@@ -30,6 +30,13 @@ test('renders all sections, social links and SEO metadata', async ({ page }) => 
     await expect(page.getByRole('region', { name: 'Ask Pavan AI' })).toBeVisible()
     await expect(page.locator('.option5-shell')).toHaveCount(0)
     await expect(page.getByAltText('Portrait of Pavan Thorat')).toBeVisible()
+    await expect(page.locator('main > section').last()).toHaveAttribute('id', 'about')
+    await expect(page.locator('#about #contact a[href^="tel:"]')).toBeVisible()
+    await expect(page.locator('#about #contact a[href^="mailto:"]')).toBeVisible()
+    await expect(page.locator('#about #contact a[href^="https://wa.me/"]')).toBeVisible()
+    await expect(page.locator('#contact form')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Applied in projects' })).toHaveCount(0)
+    await expect(page.locator('#home a[download]')).toHaveCount(0)
   } else {
     await expect(
       page.locator(
@@ -78,6 +85,24 @@ test('chat remembers the workflow and opens its case study directly', async ({ p
   await question.press('Enter')
   await expect(answer).toContainText(data.projects[1].evaluation)
   await expect(answer.getByRole('link', { name: 'Open DTC Intelligent Analyzer case study' })).toHaveAttribute('href', '#project/dtc-intelligent-analyzer')
+})
+
+test('chat greets visitors and recognizes naturally worded contact and profile questions', async ({ page }) => {
+  test.skip(data.design !== 'conversation')
+  const question = page.getByRole('textbox', { name: 'Ask anything about Pavan' })
+  const answer = page.getByRole('region', { name: 'Chat history' }).locator('.assistant').last()
+  await question.fill('hi')
+  await question.press('Enter')
+  await expect(answer).toContainText('Hi! I’m Pavan’s portfolio guide.')
+
+  await question.fill('Hey, what does he do?')
+  await question.press('Enter')
+  await expect(answer).toContainText(data.focus.split(',')[0])
+  await expect(answer).toContainText(data.engineeringExperience.toLowerCase())
+
+  await question.fill('Can I get his WhatsApp?')
+  await question.press('Enter')
+  await expect(answer.getByRole('link', { name: 'Open WhatsApp' })).toHaveAttribute('href', 'https://wa.me/' + data.links.whatsapp)
 })
 
 test('featured workflow links survive reload and the fictional demo runs step by step', async ({ page }) => {
@@ -149,9 +174,11 @@ test('opens both case studies and restores keyboard focus', async ({ page }) => 
   }
 })
 
-test('downloads the generated public PDF', async ({ page }) => {
+test('downloads the generated public PDF', async ({ page, isMobile }) => {
+  if (data.design === 'conversation' && isMobile) await page.locator('.menu-toggle').tap()
   const pending = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Résumé', exact: true }).click()
+  const name = data.design === 'conversation' ? 'Download résumé' : 'Résumé'
+  await page.getByRole('link', { name, exact: true }).click()
   const download = await pending
   expect(download.suggestedFilename()).toBe(data.resume)
   const result = await page.request.get('/' + data.resume)

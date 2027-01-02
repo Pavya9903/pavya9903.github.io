@@ -28,9 +28,12 @@ function caseLink(project: ProjectTarget['project'], workflowIndex = 0): Link {
 
 const validation = /\b(test\w*|validat\w*|evaluat\w*|accuracy|benchmark\w*|precision|mrr|metrics?)\b/
 const followUp = /^(and |how (did|does|was|were|is)|what (about|did|were|was)|which |why |tell me more|go deeper|can you explain)|\b(it|that|this|there|those|its)\b/
+const greeting = /^(?:h+i+|he+y+|he+l+o+|hiya|yo|namaste|good (?:morning|afternoon|evening))\b/
+const commonName = /^(?:there|pavan(?: thorat)?|pavan ai|bot|everyone)$/
+const assistantIntro = 'I’m Pavan’s portfolio guide. Ask me what he built, how he tested it, or how to get in touch.'
 
 function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefined {
-  if (/\b(contact|email|e mail|phone|mobile|whatsapp|linkedin|reach|call)\b/.test(question)) return { kind: 'contact' }
+  if (/\b(contact|email|e mail|phone|mobile|whatsapp|whats app|linkedin|reach|call|hire|interview)\b|\b(?:your|his|pavan s) number\b/.test(question)) return { kind: 'contact' }
   if (/\b(resume|cv|download)\b/.test(question)) return { kind: 'resume' }
   if (/\b(education|degree|college|graduat\w*|studied)\b/.test(question)) return { kind: 'education' }
 
@@ -40,7 +43,7 @@ function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefine
 
   const job = data.experience.find(({ company }) => mentions(question, [company]))
   if (job) return { kind: 'experience', company: job.company }
-  if (/\b(projects|case studies)\b/.test(question) && !/\b(rag|sql|langgraph)\b/.test(question)) return { kind: 'projects' }
+  if (/\b(projects?|case studies)\b/.test(question) && !/\b(rag|sql|langgraph|it|that|this)\b/.test(question)) return { kind: 'projects' }
   if (previous?.kind === 'project' && /^(show|send|share|open|give).{0,35}\blink\b|^link please$/.test(question)) {
     return previous
   }
@@ -58,8 +61,32 @@ function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefine
   }
   if (/\b(skills?|expertise|stack|technolog\w*|tools?|python|openai|langchain|langgraph|tensorflow|hugging face)\b/.test(question)) return { kind: 'skills' }
   if (/\b(experience|career|employment|worked|work history|current role|employer)\b/.test(question)) return { kind: 'experience' }
-  if (/\b(who is pavan|about pavan|about yourself|introduce yourself|background)\b/.test(question)) return { kind: 'profile' }
+  if (/\b(where does (?:he|pavan) work|(?:he|pavan) (?:work|working) (?:now|currently))\b/.test(question)) {
+    return { kind: 'experience', company: data.experience[0].company }
+  }
+  if (/\b(who is (?:pavan|he)|who s pavan|about (?:pavan|him|yourself)|introduce yourself|background|what does (?:he|pavan) do)\b/.test(question)) return { kind: 'profile' }
   if (previous && followUp.test(question) && /\b(more|there|it|that|validation|testing|link|details)\b/.test(question)) return previous
+  if (/\bwhat (?:has|did) (?:he|pavan) (?:built|build|made|make)\b/.test(question)) return { kind: 'projects' }
+}
+
+function contactAnswer(question: string): PortfolioReply {
+  const links = data.links
+  const contact: Link = { label: 'See contact links', href: '#contact' }
+  if (/\b(whatsapp|whats app)\b/.test(question)) {
+    return { text: `You can reach Pavan on WhatsApp at ${links.phone}.`, links: [{ label: 'Open WhatsApp', href: 'https://wa.me/' + links.whatsapp }] }
+  }
+  if (/\blinkedin\b/.test(question)) {
+    return { text: 'You can connect with Pavan on LinkedIn.', links: [{ label: 'Open LinkedIn profile', href: links.linkedin }] }
+  }
+  if (/\b(phone|mobile|call|number)\b/.test(question)) {
+    return { text: `You can call Pavan at ${links.phone}.`, links: [{ label: 'Call Pavan', href: 'tel:' + links.phone.replaceAll(' ', '') }] }
+  }
+  return {
+    text: /\b(e ?mail)\b/.test(question)
+      ? `Pavan’s email address is ${links.email}.`
+      : `You can email Pavan at ${links.email} or call ${links.phone}. His About section also has WhatsApp and LinkedIn links.`,
+    links: [{ label: 'Email Pavan', href: 'mailto:' + links.email }, contact],
+  }
 }
 
 function answerProject(question: string, target: ProjectTarget): PortfolioReply {
@@ -93,11 +120,22 @@ function answerProject(question: string, target: ProjectTarget): PortfolioReply 
 }
 
 export function answerPortfolio(message: string, previous?: ChatTopic): PortfolioReply {
-  const question = normalize(message.normalize('NFD').replace(/\p{Diacritic}/gu, ''))
+  const normalized = normalize(message.normalize('NFD').replace(/\p{Diacritic}/gu, ''))
+  const greets = greeting.test(normalized)
+  const question = normalized.replace(greeting, '').trim()
+  if (greets && (!question || commonName.test(question) || /^there (?:pavan|friend)$/.test(question))) {
+    return { text: `Hi! ${assistantIntro}`, links: [{ label: 'Explore projects', href: '#projects' }] }
+  }
+  if (/^(?:how are you(?: doing)?|who are you|what are you|what can (?:you do|i ask(?: you)?)|how can you help(?: me)?|can you help(?: me)?)$/.test(question)) {
+    return { text: assistantIntro, links: [{ label: 'Explore projects', href: '#projects' }] }
+  }
+  if (/^(?:thanks(?: a lot)?|thank you(?: so much)?|cheers|got it)(?: pavan)?$/.test(question)) {
+    return { text: 'You’re welcome! I’m happy to answer another question about Pavan’s work.' }
+  }
   const topic = findTopic(question, previous)
   if (!topic) return {
-    text: 'I couldn’t find that detail in Pavan’s public portfolio. Ask about his projects, skills, experience, or education, or reach out for more detail.',
-    links: [{ label: 'Contact Pavan', href: '#contact' }],
+    text: 'I’m happy to help you explore Pavan’s work. Try asking “How does Enterprise AI Search work?” or “What tools has Pavan used for RAG?”',
+    links: [{ label: 'Explore projects', href: '#projects' }, { label: 'Contact Pavan', href: '#contact' }],
   }
 
   switch (topic.kind) {
@@ -128,12 +166,12 @@ export function answerPortfolio(message: string, previous?: ChatTopic): Portfoli
     case 'skills': {
       const matches = data.skills.filter(({ title, items }) => mentions(question, [title, ...items]))
       const groups = matches.length ? matches : data.skills
-      return { text: groups.map(({ title, items }) => `${title}: ${items.join(', ')}.`).join('\n'), links: [{ label: 'View skills by project', href: '#skills' }], topic }
+      return { text: groups.map(({ title, items }) => `${title}: ${items.join(', ')}.`).join('\n'), links: [{ label: 'View technical skills', href: '#skills' }], topic }
     }
     case 'education':
       return { text: `Pavan completed a ${data.education.degree} at ${data.education.school} in ${data.education.year}.`, links: [{ label: 'View education', href: '#experience' }], topic }
     case 'contact':
-      return { text: `You can email Pavan at ${data.links.email} or call ${data.links.phone}.`, links: [{ label: 'Contact Pavan', href: '#contact' }, { label: 'Email Pavan', href: 'mailto:' + data.links.email }], topic }
+      return { ...contactAnswer(question), topic }
     case 'resume':
       return { text: 'Here’s Pavan’s public résumé.', links: [{ label: 'Download résumé', href: './' + data.resume }], topic }
     case 'profile':

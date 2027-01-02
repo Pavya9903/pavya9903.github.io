@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -50,11 +50,6 @@ import { answerPortfolio, type ChatTopic, type PortfolioReply } from './portfoli
 import { projectHref, projectTarget, type ProjectTarget } from './projectLinks'
 const Picker = import.meta.env.DEV && window.top === window ? lazy(() => import('./DesignPicker')) : null
 const conversation = design === 'conversation'
-const navigation = conversation
-  ? ['home', 'projects', 'about', 'experience', 'skills', 'contact'].map((id) =>
-      data.navigation.find((item) => item.id === id)!,
-    )
-  : data.navigation
 const navigationIcons: Record<string, LucideIcon> = {
   home: MessageSquareText,
   projects: Layers,
@@ -96,7 +91,7 @@ function Brand({ icon }: { icon: SimpleIcon }) {
   )
 }
 
-function Socials({ details = false }: { details?: boolean }) {
+function Socials() {
   return (
     <div className="socials flex flex-wrap items-center">
       {data.links.github && (
@@ -116,14 +111,14 @@ function Socials({ details = false }: { details?: boolean }) {
       {data.links.email && (
         <a href={'mailto:' + data.links.email}>
           <Mail />
-          {details ? data.links.email : 'Email'}
+          {data.links.email}
           <ArrowUpRight />
         </a>
       )}
       {data.links.phone && (
         <a href={'tel:' + data.links.phone.replaceAll(' ', '')}>
           <Phone />
-          {details ? data.links.phone : 'Call'}
+          {data.links.phone}
           <ArrowUpRight />
         </a>
       )}
@@ -143,20 +138,21 @@ function Header({ light, toggle }: { light: boolean; toggle: () => void }) {
   const [active, setActive] = useState('home')
   const menu = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    const sections = navigation.map(({ id }) => document.getElementById(id)!)
+    const sections = data.navigation.map(({ id }) => document.getElementById(id)!)
     function update() {
       const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3
-      const visible = sections
-        .filter((el) => el.getBoundingClientRect().top <= window.innerHeight * 0.32)
-        .sort((a, b) => a.offsetTop - b.offsetTop)
-      setActive(atEnd ? 'contact' : (visible.at(-1)?.id ?? 'home'))
+      const visible = sections.filter((el) => el.getBoundingClientRect().top <= window.innerHeight * 0.32)
+      const lastSection = location.hash === '#contact' ? 'contact' : 'about'
+      setActive(atEnd ? lastSection : (visible.at(-1)?.id ?? 'home'))
     }
     update()
     window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('resize', update)
+    window.addEventListener('hashchange', update)
     return () => {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
+      window.removeEventListener('hashchange', update)
     }
   }, [])
   return (
@@ -213,7 +209,7 @@ function Header({ light, toggle }: { light: boolean; toggle: () => void }) {
           </button>
         </div>
         <nav id="nav" aria-label="Main" className={open ? 'open' : ''}>
-          {navigation.map(({ label, id }) => {
+          {data.navigation.map(({ label, id }) => {
             const Icon = navigationIcons[id]
             return (
               <a
@@ -227,10 +223,12 @@ function Header({ light, toggle }: { light: boolean; toggle: () => void }) {
               </a>
             )
           })}
+          {conversation && (
+            <a className="rail-resume" href={import.meta.env.BASE_URL + data.resume} download onClick={() => setOpen(false)}>
+              <Download size={17} aria-hidden="true" /> Download résumé
+            </a>
+          )}
         </nav>
-        {conversation && <a className="rail-resume" href={import.meta.env.BASE_URL + data.resume} download>
-          <Download size={17} aria-hidden="true" /> Download résumé
-        </a>}
       </div>
     </header>
   )
@@ -262,7 +260,6 @@ function Hero({ light }: { light: boolean }) {
             </a>
           </div>
           <p className="availability"><span /> Available for opportunities</p>
-          <Socials />
         </div>
         {design === 'studio' ? (
           <Studio />
@@ -547,7 +544,10 @@ function About() {
             <div><dt>Current focus</dt><dd>{data.focus}</dd></div>
           </dl>
         )}
-        {conversation && <Socials />}
+        <section id="contact" className="about-contact" aria-labelledby="contact-title">
+          <h3 id="contact-title">{data.headings.contact.title}</h3>
+          <Socials />
+        </section>
       </div>
     </section>
   )
@@ -645,13 +645,8 @@ function AskPavan({ inline = false }: { inline?: boolean }) {
   if (inline) return (
     <section id="home" className="shell chat-home" aria-labelledby="name">
       <div className="chat-masthead">
-        <div>
-          <p className="eyebrow">{data.title}</p>
-          <h1 id="name">{data.name}</h1>
-        </div>
-        <a className="btn" href={import.meta.env.BASE_URL + data.resume} download>
-          <Download aria-hidden="true" /> Résumé
-        </a>
+        <p className="eyebrow">{data.title}</p>
+        <h1 id="name">{data.name}</h1>
       </div>
       <section className="chat-thread" aria-labelledby="chat-title">
         <div className="chat-opening">
@@ -723,19 +718,6 @@ function Skills() {
   return (
     <section id="skills" className="shell band">
       <SectionTitle {...data.headings.skills} />
-      {conversation && (
-        <section className="project-skills" aria-labelledby="project-skills-title">
-          <h3 id="project-skills-title">Applied in projects</h3>
-          <dl>
-            {data.projects.map((project) => (
-              <div key={project.id}>
-                <dt><a href={projectHref(project)}>{project.title} <ArrowUpRight size={15} aria-hidden="true" /></a></dt>
-                <dd><Tags items={project.technologies ?? project.tags} /></dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
       <div className="skill-list grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {data.skills.map(({ title, icon, items }) => {
           const Icon = icons[icon]
@@ -752,38 +734,6 @@ function Skills() {
         Languages <span>{data.languages.join(' · ')}</span>
       </p>
     </section>
-  )
-}
-
-function ContactForm() {
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const name = String(form.get('name') || '')
-    const email = String(form.get('email') || '')
-    const message = String(form.get('message') || '')
-    const subject = encodeURIComponent('Portfolio contact from ' + name)
-    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`)
-    window.location.href = `mailto:${data.links.email}?subject=${subject}&body=${body}`
-  }
-  return (
-    <form className="contact-form" onSubmit={submit}>
-      <label>
-        Name
-        <input name="name" required autoComplete="name" />
-      </label>
-      <label>
-        Email
-        <input name="email" type="email" required autoComplete="email" />
-      </label>
-      <label className="message-field">
-        Message
-        <textarea name="message" rows={3} required />
-      </label>
-      <button className="btn primary" type="submit">
-        Send message <ArrowUpRight />
-      </button>
-    </form>
   )
 }
 
@@ -813,24 +763,10 @@ function App() {
       <div className="portfolio-content">
         <main id="main" className={conversation ? 'workspace-main' : undefined}>
           {conversation ? <AskPavan inline /> : <Hero light={light} />}
-          {!conversation && <About />}
           <Projects />
-          {conversation && <About />}
           <Experience />
           <Skills />
-          <section id="contact" className="band">
-            <div className="shell contact-layout">
-              <div className="contact-copy">
-                <SectionTitle {...data.headings.contact} />
-                <p>{data.contact}</p>
-                {conversation && <Socials details />}
-              </div>
-              <div className="contact-actions">
-                {!conversation && <Socials />}
-                <ContactForm />
-              </div>
-            </div>
-          </section>
+          <About />
         </main>
         <footer className="shell flex items-center justify-between">
           <p>© {new Date().getFullYear()} {data.name}</p>
