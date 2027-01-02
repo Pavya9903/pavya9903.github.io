@@ -7,7 +7,7 @@ export type ChatTopic =
   | ({ kind: 'project' } & ProjectTarget)
   | { kind: 'concept'; concept: AiConcept }
   | { kind: 'experience'; company?: string }
-  | { kind: 'projects' | 'rag' | 'skills' | 'education' | 'contact' | 'resume' | 'profile' }
+  | { kind: 'projects' | 'rag' | 'skills' | 'education' | 'contact' | 'resume' | 'profile' | 'location' }
 
 export type PortfolioReply = { text: string; links?: Link[]; topic?: ChatTopic }
 
@@ -54,6 +54,9 @@ function findTopic(question: string, previous?: ChatTopic): ChatTopic | undefine
   if (/\b(contact|email|e mail|phone|mobile|whatsapp|whats app|linkedin|reach|call|hire|interview)\b|\b(?:your|his|pavan s) number\b/.test(question)) return { kind: 'contact' }
   if (/\b(resume|cv|download)\b/.test(question)) return { kind: 'resume' }
   if (/\b(education|degree|college|graduat\w*|studied)\b/.test(question)) return { kind: 'education' }
+  if (/\b(where (?:is|are) (?:pavan(?: thorat)?|he|you) (?:based|located)|where (?:does|do) (?:pavan(?: thorat)?|he|you) live|(?:his|pavan s|your) location|working from|based in (?:pune|maharashtra))\b|^(?:location|where is pavan(?: thorat)?)$/.test(question)) {
+    return { kind: 'location' }
+  }
 
   const project = data.projects.find(({ title }) => mentions(question, [title]))
     ?? (mentions(question, enterprise.chatAliases) ? enterprise : undefined)
@@ -211,6 +214,8 @@ export function answerPortfolio(message: string, previous?: ChatTopic): Portfoli
     }
     case 'education':
       return { text: `Pavan completed a ${data.education.degree} at ${data.education.school} in ${data.education.year}.`, links: [{ label: 'View education', href: '#experience' }], topic }
+    case 'location':
+      return { text: `Pavan is based in ${data.location}.`, links: [{ label: 'About Pavan', href: '#about' }], topic }
     case 'contact':
       return { ...contactAnswer(question), topic }
     case 'resume':

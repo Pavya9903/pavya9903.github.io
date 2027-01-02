@@ -34,6 +34,10 @@ Update [src/portfolio.ts](src/portfolio.ts) to change the public profile, links,
 
 The Projects page shows FinAssist and its DocSearch, Text-to-SQL and LangGraph workflows. The FinAssist overview and the three main workflow tabs provide scripted architecture demos with fictional data. Visitors can run a demo or select its steps individually. The Orbit preview has a separate five-stage RAG animation. Edit the examples in [src/portfolio.ts](src/portfolio.ts). All examples run locally in the browser without model requests.
 
+## Live PDF Q&A
+
+Home includes a browser-local PDF demo. Try the fictional sample or choose a text-based PDF up to 8 MB and 30 pages. PDF.js extracts passages and page numbers. The demo builds sparse term vectors, retrieves candidates, reranks sentences, and returns excerpts with page references. Optional local AI drafting downloads a quantized FLAN-T5 model and runs it in a browser worker. The PDF, questions, and excerpts stay in the browser. The demo shows the ranked excerpts if the model is unavailable or the draft does not match the retrieved evidence.
+
 ## Test and preview
 
 Install the Playwright browser once. On a clean Linux runner, add `--with-deps` to the install command.
@@ -51,7 +55,7 @@ Open [the local production preview](http://127.0.0.1:4173/). The build checks Ty
 
 [The public portfolio](https://pavya9903.github.io/) is served from the root of `main` in [Pavya9903/pavya9903.github.io](https://github.com/Pavya9903/pavya9903.github.io). That branch contains the compiled website and `.nojekyll`. The editable React project is published separately on the `source` branch.
 
-The top navigation switches between six views using URL fragments such as `#projects` and `#about`. Ask Pavan AI is available in the bottom-right corner of every view. It uses public portfolio data and keeps the conversation in memory as visitors switch views. Case studies and FinAssist workflows have direct links.
+The desktop sidebar and mobile menu switch between six views using URL fragments such as `#projects` and `#about`. Ask Pavan AI is available in the bottom-right corner of every view. It uses public portfolio data and keeps the conversation in memory as visitors switch views. Case studies and FinAssist workflows have direct links.
 
 1. Edit `src/portfolio.ts`, then run `npm run build` and `npm test`. Check the local preview and PDF.
 2. In a separate, up-to-date checkout of the public repository, copy the **contents** of `dist/` into the repository root. Keep `.nojekyll` and remove obsolete generated assets. Review the diff before publishing.

@@ -16,8 +16,8 @@ import {
   Globe,
   GraduationCap,
   Layers,
-  Landmark,
   Mail,
+  MapPin,
   MessageCircle,
   Menu,
   MessageSquareText,
@@ -52,6 +52,7 @@ import { ArchitectureDemo } from './ArchitectureDemo'
 import { answerPortfolio, type ChatTopic, type PortfolioReply } from './portfolioChat'
 import { projectHref, projectTarget, type ProjectTarget } from './projectLinks'
 const Picker = import.meta.env.DEV && window.top === window ? lazy(() => import('./DesignPicker')) : null
+const PdfRagDemo = lazy(() => import('./PdfRagDemo'))
 const conversation = design === 'conversation'
 function readWorkspacePage() {
   if (projectTarget(location.hash)) return 'case-study'
@@ -144,7 +145,7 @@ function Socials() {
   )
 }
 
-function Header({ light, toggle, page, openChat }: { light: boolean; toggle: () => void; page?: string; openChat: () => void }) {
+function Header({ light, toggle, page }: { light: boolean; toggle: () => void; page?: string }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('home')
   const activeId = page ?? active
@@ -207,7 +208,7 @@ function Header({ light, toggle, page, openChat }: { light: boolean; toggle: () 
           >
             {light ? <Moon /> : <Sun />}
           </button>
-          {conversation ? <button className="btn header-link" onClick={openChat}><Sparkles /> Ask Pavan AI</button> : <a className="btn header-link" href="#contact">Let’s talk <ArrowUpRight /></a>}
+          {!conversation && <a className="btn header-link" href="#contact">Let’s talk <ArrowUpRight /></a>}
           <button
             ref={menu}
             className="icon-btn menu-toggle"
@@ -229,7 +230,7 @@ function Header({ light, toggle, page, openChat }: { light: boolean; toggle: () 
                 onClick={() => setOpen(false)}
                 aria-current={activeId === id ? (page ? 'page' : 'location') : undefined}
               >
-                {conversation && <Icon className="mobile-nav-icon" size={18} aria-hidden="true" />}
+                {conversation && <Icon className="nav-icon" size={18} aria-hidden="true" />}
                 {label}
               </a>
             )
@@ -501,6 +502,7 @@ function About() {
           <dl className="profile-facts">
             <div><dt>Engineering experience</dt><dd>{data.engineeringExperience}</dd></div>
             <div><dt>Current focus</dt><dd>{data.focus}</dd></div>
+            <div><dt>Location</dt><dd>{data.location}</dd></div>
             <div><dt>Education</dt><dd>{data.education.degree}, {data.education.school}</dd></div>
           </dl>
         )}
@@ -642,12 +644,13 @@ function AskPavan({ open, setOpen }: { open: boolean; setOpen: (open: boolean) =
   )
 }
 
-function PortfolioHome({ openChat }: { openChat: () => void }) {
+function PortfolioHome() {
+  const [currentRole] = data.experience
   const highlights = [
     { Icon: BriefcaseBusiness, title: data.experienceYears, detail: 'Software engineering', href: '#experience' },
     { Icon: Sparkles, title: 'Generative AI', detail: 'Current focus', href: '#about' },
     { Icon: Network, title: 'RAG & agents', detail: 'Technical expertise', href: '#skills' },
-    { Icon: Landmark, title: 'FinAssist', detail: 'Featured case study', href: '#project/finassist' },
+    { Icon: MapPin, title: data.location, detail: 'Location', href: '#about' },
   ]
   return (
     <section id="home" className="shell portfolio-home" aria-labelledby="name">
@@ -657,9 +660,10 @@ function PortfolioHome({ openChat }: { openChat: () => void }) {
           <h1 id="name">Pavan <span>Thorat</span></h1>
           <p className="hero-role">{data.title}</p>
           <p className="intro">{data.intro}</p>
+          <p className="hero-detail">{data.homeIntroduction}</p>
           <div className="hero-buttons flex flex-wrap">
             <a className="btn primary" href="#projects">Explore projects <ArrowRight /></a>
-            <button className="btn" onClick={openChat}><Sparkles /> Ask Pavan AI</button>
+            <a className="btn" href="#pdf-demo"><FileText aria-hidden="true" /> Try the PDF demo</a>
           </div>
         </div>
         <div className="hero-system" aria-label="Generative AI capabilities">
@@ -678,6 +682,25 @@ function PortfolioHome({ openChat }: { openChat: () => void }) {
           </li>
         ))}
       </ul>
+      <section className="home-profile panel" aria-labelledby="home-profile-title">
+        <div className="home-profile-copy">
+          <h2 id="home-profile-title">A little about me</h2>
+          <p>{data.profile.interests}</p>
+          <dl>
+            <div><dt>Current role</dt><dd>{currentRole.role} at {currentRole.company}</dd></div>
+            <div><dt>Education</dt><dd>{data.education.degree}, {data.education.school}</dd></div>
+          </dl>
+          <div className="home-profile-links">
+            <a className="case-back" href="#about">More about me <ArrowRight size={17} aria-hidden="true" /></a>
+            <a className="case-back" href="#contact">Get in touch <ArrowUpRight size={17} aria-hidden="true" /></a>
+          </div>
+        </div>
+      </section>
+      <div id="pdf-demo">
+        <Suspense fallback={<p role="status">Loading the PDF demo…</p>}>
+          <PdfRagDemo />
+        </Suspense>
+      </div>
     </section>
   )
 }
@@ -773,7 +796,6 @@ function App() {
   const [chatOpen, setChatOpen] = useState(false)
   const page = readWorkspacePage()
   const selectedCase = projectTarget(hash)
-  const openChat = () => setChatOpen(true)
   const main = useRef<HTMLElement>(null)
   const previousHash = useRef(hash)
   useEffect(() => {
@@ -790,7 +812,7 @@ function App() {
       const canonicalHash = projectHref(target.project, target.workflowIndex)
       if (hash !== canonicalHash) history.replaceState(history.state, '', canonicalHash)
     }
-    const scrollTarget = hash === '#architecture-demo' ? 'architecture-demo' : page === 'contact' ? 'contact' : null
+    const scrollTarget = hash === '#architecture-demo' || hash === '#pdf-demo' ? hash.slice(1) : page === 'contact' ? 'contact' : null
     if (scrollTarget) {
       document.getElementById(scrollTarget)?.scrollIntoView({ block: 'start', behavior: 'instant' })
     } else {
@@ -823,12 +845,12 @@ function App() {
       }}>
         Skip to content
       </a>
-      <Header light={light} toggle={() => setLight(!light)} page={conversation ? (selectedCase ? 'projects' : page === 'contact' ? 'about' : page) : undefined} openChat={openChat} />
+      <Header light={light} toggle={() => setLight(!light)} page={conversation ? (selectedCase ? 'projects' : page === 'contact' ? 'about' : page) : undefined} />
       <div className="portfolio-content">
         <main id="main" ref={main} tabIndex={-1} className={conversation ? 'workspace-main' : undefined}>
           {selectedCase ? <CaseStudy key={projectHref(selectedCase.project, selectedCase.workflowIndex)} {...selectedCase} /> : conversation ? (
             <>
-              <div className="workspace-view" hidden={page !== 'home'}><PortfolioHome openChat={openChat} /></div>
+              <div className="workspace-view" hidden={page !== 'home'}><PortfolioHome /></div>
               <div className="workspace-view" hidden={page !== 'projects'}><Projects /></div>
               <div className="workspace-view" hidden={page !== 'experience'}><Experience /></div>
               <div className="workspace-view" hidden={page !== 'skills'}><Skills /></div>

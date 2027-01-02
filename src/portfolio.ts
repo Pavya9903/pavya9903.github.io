@@ -221,11 +221,14 @@ export const portfolio = {
   design: 'conversation' as Design,
   name: 'Pavan Thorat',
   title: 'Generative AI Engineer',
+  location: 'Pune, Maharashtra',
   engineeringExperience: 'Five years of software engineering experience',
   experienceYears: '5 years',
   focus: 'Generative AI, enterprise RAG, Agentic AI and Text-to-SQL',
   intro:
     'I build enterprise Generative AI systems with large language models (LLMs), retrieval-augmented generation (RAG), Agentic AI and Text-to-SQL.',
+  homeIntroduction:
+    'At Wipro, I work on Python-based document search and natural-language database queries. I use hybrid retrieval and reranking to find relevant evidence, and LangGraph to route questions to the right tool. I validate results against source passages and reference SQL, then use application logs to trace unexpected answers.',
   profile: {
     summary:
       'I’m a Generative AI engineer with five years of software engineering experience. At Wipro, I build and improve Python-based applications that help people find answers in documents and query structured enterprise data.',
