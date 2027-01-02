@@ -1,0 +1,59 @@
+.design-picker {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  background: #18181bef;
+  border: 1px solid #ffffff30;
+  border-radius: 30px;
+  color: white;
+  z-index: 30;
+  box-shadow: 0 6px 25px #0003;
+  backdrop-filter: blur(10px);
+}
+.design-picker :is(a, button) {
+  font:
+    550 13px/1 Inter,
+    sans-serif;
+  text-transform: capitalize;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  border-radius: 23px;
+  color: #ededee;
+}
+.design-picker a i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff7438;
+}
+.design-picker a:nth-child(2) i {
+  background: #8197ff;
+}
+.design-picker a:nth-child(3) i {
+  background: #81b69b;
+}
+.design-picker a:hover,
+.design-picker button:hover {
+  background: #333337;
+}
+.design-picker a[aria-current] {
+  background: #fff;
+  color: #101012;
+}
+.design-picker button[aria-expanded='true'] {
+  padding-inline: 8px;
+}
+@media (max-width: 410px) {
+  .design-picker :is(a, button) {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+}
